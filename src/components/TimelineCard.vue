@@ -1,20 +1,38 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { departAt, dest, nowTick, refMs, trip, tripMin } from '../store'
+import { departAt, dest, frameMs, nowTick, setDepartAt, trip, tripMin } from '../store'
 import { clockParts, fmtDayHM, fmtHM, fmtMinutes, STEP_5MIN_MS, timelineCells, type TimelineCell } from '../lib/meteo'
 
-const cells = computed<TimelineCell[]>(() => timelineCells(trip.value, refMs.value, tripMin.value))
+const cells = computed<TimelineCell[]>(() => timelineCells(trip.value, frameMs.value, tripMin.value))
 const SKELETON: TimelineCell[] = Array.from({ length: 24 }, (_, i) => ({ start: i, wet: false, color: null, title: '' }))
 const shown = computed(() => (cells.value.length ? cells.value : SKELETON))
 const tripMode = computed(() => dest.value !== null)
-const departNow = computed(() => departAt.value === null)
+const departNow = computed(() => frameMs.value === nowTick.value)
 const title = computed(() => {
   const c = cells.value
   if (departNow.value || !c.length) return tripMode.value ? 'Si tu pars dans les 2 prochaines heures' : 'Les 2 prochaines heures'
-  const from = fmtDayHM(refMs.value, nowTick.value)
+  const from = fmtDayHM(frameMs.value, nowTick.value)
   const to = fmtHM(c[c.length - 1].start + STEP_5MIN_MS)
   return tripMode.value ? 'Si tu pars entre ' + from + ' et ' + to : 'De ' + from + ' à ' + to
 })
+
+const picked = computed(() => {
+  const c = cells.value
+  if (departAt.value === null || !c.length) return -1
+  const i = Math.floor((departAt.value - c[0].start) / STEP_5MIN_MS)
+  return i >= 0 && i < c.length ? i : -1
+})
+
+const canPick = computed(() => departNow.value && cells.value.length > 0)
+
+function onPick(e: MouseEvent): void {
+  if (!canPick.value) return
+  const c = cells.value
+  const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const i = Math.min(c.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * c.length)))
+  const tooSoon = c[i].start < Date.now() + STEP_5MIN_MS
+  setDepartAt(i === picked.value || tooSoon ? null : c[i].start)
+}
 
 const rainMarks = computed(() => {
   const c = cells.value
@@ -53,7 +71,7 @@ function tripNote(c: TimelineCell[], horizon: string): string {
     const calm = c.findIndex(x => !x.wet)
     return calm < 0
       ? 'Pluie sur le trajet quelle que soit l\'heure de départ ' + horizon + '.'
-      : 'Pluie sur le trajet si tu pars ' + (departNow.value ? 'maintenant' : 'à ' + fmtHM(refMs.value)) + ', départ au sec à partir de ' + fmtHM(c[calm].start) + '.'
+      : 'Pluie sur le trajet si tu pars ' + (departNow.value ? 'maintenant' : 'à ' + fmtHM(frameMs.value)) + ', départ au sec à partir de ' + fmtHM(c[calm].start) + '.'
   }
   const from = fmtHM(c[firstWet].start)
   return lastWet === c.length - 1
@@ -72,7 +90,7 @@ const note = computed(() => {
   if (firstWet < 0) return 'Pas de pluie prévue ' + horizon + '.'
   if (firstWet === 0) {
     const calm = c.findIndex(x => !x.wet)
-    const start = departNow.value ? 'Pluie en ce moment' : 'Pluie à ' + fmtHM(refMs.value)
+    const start = departNow.value ? 'Pluie en ce moment' : 'Pluie à ' + fmtHM(frameMs.value)
     return calm < 0
       ? start + ', sans interruption ' + horizon + '.'
       : start + ', accalmie vers ' + fmtHM(c[calm].start) + '.'
@@ -92,12 +110,18 @@ const note = computed(() => {
   <section class="card">
     <h2 class="hdr">{{ title }}</h2>
     <template v-if="shown.length">
-      <div class="mb-1 text-[11px] text-dim">{{ tripMode ? 'Chaque case = un départ à cette heure, couleur = la pluie la plus forte sur le trajet' : 'Chaque case = 5 min, couleur = intensité de la pluie' }}</div>
-      <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" role="img" :aria-label="note">
+      <div v-if="departNow" class="mb-1.5 text-[11px] text-dim">Touche une case pour partir à cette heure.</div>
+      <div class="relative">
         <span
-          v-for="(c, i) in shown" :key="i" :title="c.title"
-          class="flex-1" :style="{ background: c.color ?? 'var(--color-line)' }"
+          v-if="picked >= 0" class="pointer-events-none absolute -top-[5px] h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-ink"
+          :style="{ left: ((picked + 0.5) / shown.length) * 100 + '%' }" aria-hidden="true"
         ></span>
+        <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" :class="{ 'cursor-pointer': canPick }" role="img" :aria-label="note" @click="onPick">
+          <span
+            v-for="(c, i) in shown" :key="i" :title="c.title"
+            class="flex-1" :class="{ 'shadow-[inset_0_0_0_2px_var(--color-ink)]': i === picked }" :style="{ background: c.color ?? 'var(--color-line)' }"
+          ></span>
+        </div>
       </div>
       <div class="relative mt-1 h-5">
         <template v-for="t in ticks" :key="t.label">

@@ -11,6 +11,8 @@ import {
   MAX_TRIP_MIN,
   MIN_TRIP_MIN,
   STEP_5MIN_MS,
+  timelineEndMs,
+  travelModeOf,
   tripPositions,
   type FrameSample,
   type MfEntry,
@@ -18,6 +20,7 @@ import {
   type Place,
   type PointForecast,
   type Slot,
+  type TravelMode,
   type Trip,
 } from './lib/meteo'
 import {
@@ -39,6 +42,7 @@ const KEY_CACHE = 'pleutpas.cache'
 const KEY_SAVED = 'pleutpas.saved'
 const KEY_RECENTS = 'pleutpas.recents'
 const KEY_REMINDER = 'pleutpas.reminderTime'
+const KEY_MODE = 'pleutpas.mode'
 export const MAX_SAVED = 6
 const MAX_RECENTS = 5
 const FORECAST_TTL_MS = 15 * 60 * 1000
@@ -144,6 +148,7 @@ export const tripMin = ref(loadTrip())
 export const saved = ref<SavedTrip[]>(loadSaved())
 export const recents = ref<Place[]>(loadRecents())
 export const reminderTime = ref(parseHHMM(lsGet(KEY_REMINDER) ?? '') ? (lsGet(KEY_REMINDER) as string) : '08:00')
+export const travelMode = ref<TravelMode>(travelModeOf(lsGet(KEY_MODE)).value)
 export const forecast = ref<PointForecast | null>(null)
 export const forecastDest = ref<PointForecast | null>(null)
 export const fetchedAt = ref<number | null>(null)
@@ -161,6 +166,7 @@ export const nowTick = ref(Date.now())
 export const recenterTick = ref(0)
 export const departAt = ref<number | null>(null)
 export const refMs = computed(() => (departAt.value !== null && departAt.value > nowTick.value ? departAt.value : nowTick.value))
+export const frameMs = computed(() => (departAt.value !== null && departAt.value >= timelineEndMs(nowTick.value) ? departAt.value : nowTick.value))
 watch(nowTick, (t) => { if (departAt.value !== null && departAt.value < t + STEP_5MIN_MS) departAt.value = null })
 
 export function setDepartAt(ms: number | null): void {
@@ -332,6 +338,10 @@ function addRecent(p: Place): void {
   lsSet(KEY_RECENTS, JSON.stringify(recents.value))
 }
 
+function estimateTrip(a: Place, b: Place): number {
+  return clampTrip(estimatedTripMin(a, b, travelModeOf(travelMode.value).kmh))
+}
+
 function adoptSavedTripMin(): void {
   const s = saved.value[savedIndex.value]
   if (s && s.tripMin !== tripMin.value) setTripMin(s.tripMin)
@@ -341,7 +351,7 @@ export function setPlace(p: Place): void {
   place.value = p
   lsSet(KEY_PLACE, JSON.stringify(p))
   addRecent(p)
-  if (dest.value) setTripMin(clampTrip(estimatedTripMin(p, dest.value)))
+  if (dest.value) setTripMin(estimateTrip(p, dest.value))
   adoptSavedTripMin()
   resetData()
 }
@@ -353,7 +363,7 @@ export function setDest(d: Place | null): void {
   if (d) {
     lsSet(KEY_DEST, JSON.stringify(d))
     addRecent(d)
-    setTripMin(clampTrip(estimatedTripMin(p, d)))
+    setTripMin(estimateTrip(p, d))
   } else {
     lsRemove(KEY_DEST)
   }
@@ -440,6 +450,13 @@ export function setTripMinByUser(n: number): void {
   const v = clampTrip(n)
   setTripMin(v)
   if (savedIndex.value >= 0) patchSaved(savedIndex.value, { tripMin: v })
+}
+
+export function setTravelMode(m: TravelMode): void {
+  if (m === travelMode.value) return
+  travelMode.value = m
+  lsSet(KEY_MODE, m)
+  if (place.value && dest.value && savedIndex.value < 0) setTripMin(estimateTrip(place.value, dest.value))
 }
 
 export function setReminderTime(v: string): void {

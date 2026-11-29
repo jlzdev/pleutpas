@@ -6,6 +6,16 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.17.0] - 2026-11-29
+
+### Améliorations
+
+- Verdict : sous BRUINE ou PLUIE, la phrase dit combien de temps on passe sous la pluie, "Prévue vers 18h à l'arrivée, 5 min sur 25, prochain départ au sec : 18h20." ou "En ce moment, sur tout le trajet, ...". Le compte vient des mêmes points que le verdict, un toutes les 5 minutes le long du trajet. Rien n'est écrit pour un trajet de 5 minutes mouillé à un seul bout.
+- Les 2 prochaines heures : un appui sur une case règle l'heure de départ à cette heure, le verdict suit. La case choisie est marquée (cadre et petite flèche), un second appui dessus, un appui sur une case à moins de 5 minutes ou la croix du verdict ramène à maintenant. La phrase d'explication au-dessus de la frise est réduite à "Touche une case pour partir à cette heure." La frise ne glisse plus quand le départ choisi tombe dans les deux heures affichées, elle reste calée sur maintenant, et "La suite de la journée" continue juste après elle. Avec un départ plus lointain (demain 7h30), la frise démarre à cette heure comme avant et ne se touche pas.
+- Mode de déplacement : dans les préférences, "Je me déplace" à pied, à vélo ou en vélo électrique. Il règle la vitesse de la durée proposée quand on ajoute une arrivée (5, 15 ou 22 km/h, 15 avant pour tout le monde). La fiche de durée le rappelle : "À vol d'oiseau 9,0 km, soit environ 25 min en vélo électrique (22 km/h)." Changer de mode recalcule la durée du trajet affiché, sauf pour un favori, qui garde la sienne.
+- Carte en grand : un bouton d'agrandissement dans la barre de la carte (sous l'épingle et la cible) la fait passer en plein écran avec son lecteur, 630 px de haut au lieu de 340 sur un téléphone. La croix, le même bouton, le retour du téléphone ou la touche Échap ramènent à la page, au même endroit. Le trajet est recadré à la nouvelle taille, et choisir un lieu à l'épingle depuis la grande carte ramène à la page.
+- Barre du lieu : un bouton cible, entre le lieu et l'étoile, fait partir de sa position en un appui (deux avant, par la fiche du lieu). Il tourne pendant la localisation, un message s'affiche en bas si elle échoue ou si la position est hors zone.
+
 ## [1.16.0] - 2026-11-29
 
 ### Améliorations

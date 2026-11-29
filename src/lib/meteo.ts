@@ -81,6 +81,7 @@ export interface VerdictView {
   state: 'oui' | 'bof' | 'pluie' | 'inconnu'
   big: string
   sub: string
+  span: string
   detail: string
 }
 
@@ -113,12 +114,22 @@ export interface Trip {
 }
 
 export const TRIP_POSITIONS = 25
-export const TRIP_SPEED_KMH = 15
+export type TravelMode = 'pied' | 'velo' | 'vae'
+export const TRAVEL_MODES: { value: TravelMode; label: string; by: string; kmh: number }[] = [
+  { value: 'pied', label: 'À pied', by: 'à pied', kmh: 5 },
+  { value: 'velo', label: 'À vélo', by: 'à vélo', kmh: 15 },
+  { value: 'vae', label: 'Vélo électrique', by: 'en vélo électrique', kmh: 22 },
+]
+export const DEFAULT_TRAVEL_MODE: TravelMode = 'velo'
+
+export function travelModeOf(v: unknown): (typeof TRAVEL_MODES)[number] {
+  return TRAVEL_MODES.find((m) => m.value === v) ?? TRAVEL_MODES.find((m) => m.value === DEFAULT_TRAVEL_MODE)!
+}
 export const MAX_TRIP_MIN = 120
 export const MIN_TRIP_MIN = 5
 
-export function estimatedTripMin(a: Place, b: Place): number {
-  return Math.round((distanceKm(a, b) / TRIP_SPEED_KMH) * 60 / 5) * 5
+export function estimatedTripMin(a: Place, b: Place, kmh: number): number {
+  return Math.round((distanceKm(a, b) / kmh) * 60 / 5) * 5
 }
 
 export function tripPositions(a: Place, b: Place | null): Place[] {
@@ -496,26 +507,40 @@ export interface WindowMax {
   time: number
 }
 
+interface TripWindow extends WindowMax {
+  wetSteps: number
+  steps: number
+}
+
 // le premier pas MF demarre au prochain multiple de 5 min : il compte pour le depart
 function startStepMm(trip: Trip, fromMs: number, endMs: number): number | null {
   const t = next5min(fromMs)
   return t < endMs ? mmAtTrip(trip, 0, t) : null
 }
 
-function maxMmWindow(trip: Trip, startMs: number, durMin: number): WindowMax | null {
+function maxMmWindow(trip: Trip, startMs: number, durMin: number): TripWindow | null {
   const n = Math.max(1, Math.round(durMin / 5))
   const endMs = startMs + durMin * 60000
+  const start = startStepMm(trip, startMs, endMs)
   let best: WindowMax | null = null
+  let wetSteps = 0
   for (let k = 0; k <= n; k++) {
     const t = k < n ? startMs + k * STEP_5MIN_MS : endMs - 1
     const pos = posIndex(trip, k, n)
     const mm = mmAtTrip(trip, pos, t)
     if (mm === null) return null
+    if (Math.max(mm, k === 0 ? start ?? 0 : 0) >= WET_MM) wetSteps++
     if (!best || mm > best.mm) best = { mm, pos, time: k < n ? t : endMs }
   }
-  const start = startStepMm(trip, startMs, endMs)
-  if (start !== null && best && start > best.mm) best = { mm: start, pos: 0, time: next5min(startMs) }
-  return best
+  if (!best) return null
+  if (start !== null && start > best.mm) best = { mm: start, pos: 0, time: next5min(startMs) }
+  return { ...best, wetSteps, steps: n + 1 }
+}
+
+function wetSpan(w: TripWindow, tripMin: number): string {
+  if (w.wetSteps >= w.steps) return 'sur tout le trajet'
+  const wetMin = Math.min(tripMin - 5, w.wetSteps * 5)
+  return wetMin < 5 ? '' : fmtMinutes(wetMin) + ' sur ' + (tripMin < 60 ? tripMin : fmtMinutes(tripMin))
 }
 
 function isDryWindowMs(trip: Trip, startMs: number, durMin: number): boolean {
@@ -741,12 +766,13 @@ export function computeVerdict(
   const departNow = departMs < nowMs + STEP_5MIN_MS
   if (slotsEndMs(trip.slots[0]) <= departMs || stale) {
     if (!stale && !departNow && slotsEndMs(trip.slots[0]) > nowMs) {
-      return { state: 'inconnu', big: '?', sub: 'Pas de prévision si loin', detail: 'Choisis un départ plus proche.' }
+      return { state: 'inconnu', big: '?', sub: 'Pas de prévision si loin', span: '', detail: 'Choisis un départ plus proche.' }
     }
     return {
       state: 'inconnu',
       big: '?',
       sub: stale ? 'Données trop anciennes' : 'Pas de données',
+      span: '',
       detail: 'Actualise quand tu as du réseau.',
     }
   }
@@ -764,6 +790,7 @@ export function computeVerdict(
       state: 'inconnu',
       big: '?',
       sub: 'Données incomplètes',
+      span: '',
       detail: 'Il manque la prévision sur une partie du trajet, actualise dans un moment.',
     }
   }
@@ -775,6 +802,7 @@ export function computeVerdict(
       state: 'oui',
       big: 'OUI',
       sub: '',
+      span: '',
       detail: firstWet < 0 ? '' : 'Sec jusqu\'à ' + fmtDayHM(firstWet, nowMs) + ' environ.',
     }
   }
@@ -789,6 +817,7 @@ export function computeVerdict(
   // PLUIE est reserve a la vraie pluie
   const radarOnly = tripMm < WET_MM
   const unforeseen = 'Averse non prévue, reviens voir quand elle passe.'
+  const span = radarOnly ? '' : wetSpan(tripW, tripMin)
   const sub = rainingNow || wetT < 0
     ? (departNow ? 'En ce moment' : 'Au départ')
     : 'Prévue vers ' + fmtDayHM(wetT, nowMs) + where
@@ -797,6 +826,7 @@ export function computeVerdict(
       state: 'bof',
       big: 'BRUINE',
       sub,
+      span,
       detail: radarOnly ? unforeseen
         : depMs < 0 ? noDryWindow : 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
     }
@@ -806,16 +836,18 @@ export function computeVerdict(
       state: 'pluie',
       big: 'PLUIE',
       sub: 'En ce moment, vue au radar',
+      span: '',
       detail: unforeseen,
     }
   }
   if (depMs < 0) {
-    return { state: 'pluie', big: 'PLUIE', sub, detail: noDryWindow }
+    return { state: 'pluie', big: 'PLUIE', sub, span, detail: noDryWindow }
   }
   return {
     state: 'pluie',
     big: 'PLUIE',
     sub,
+    span,
     detail: 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
   }
 }

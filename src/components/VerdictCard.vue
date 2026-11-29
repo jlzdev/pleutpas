@@ -11,11 +11,11 @@ const props = defineProps<{ place: Place }>()
 const verdict = computed<VerdictView>(() => {
   if (!forecast.value) {
     return refreshing.value
-      ? { state: 'inconnu', big: '...', sub: 'Chargement', detail: '' }
-      : { state: 'inconnu', big: '?', sub: 'Météo injoignable', detail: 'Vérifie ta connexion puis actualise.' }
+      ? { state: 'inconnu', big: '...', sub: 'Chargement', span: '', detail: '' }
+      : { state: 'inconnu', big: '?', sub: 'Météo injoignable', span: '', detail: 'Vérifie ta connexion puis actualise.' }
   }
   if (radarPending.value && frameSamples.value === null) {
-    return { state: 'inconnu', big: '...', sub: 'Vérification du radar', detail: '' }
+    return { state: 'inconnu', big: '...', sub: 'Vérification du radar', span: '', detail: '' }
   }
   return computeVerdict(trip.value, tripMin.value, nowTick.value, fetchedAt.value, refMs.value)
 })
@@ -50,7 +50,7 @@ function sentence(items: InfoText[]): Part[] {
   })
 }
 
-const headline = computed(() => sentence([{ text: verdict.value.sub, strong: true }, { text: verdict.value.detail, strong: false }]))
+const headline = computed(() => sentence([{ text: verdict.value.sub, strong: true }, { text: verdict.value.span, strong: false }, { text: verdict.value.detail, strong: false }]))
 
 const infos = computed(() => {
   const c = conditions.value

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   bearingDeg, cleanName, clockParts, computeVerdict, coordsName, dayCells, departureMs, displayZone, distanceKm,
-  estimatedTripMin, fmtConditions, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWinter, hourlyEndMs,
+  estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWinter, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
   winterAt, winterNote, zonedTimeMs, HOUR_MS,
@@ -104,7 +104,11 @@ describe('lieux', () => {
   })
   it('distances, durée estimée et cap', () => {
     expect(distanceKm(A, B)).toBeCloseTo(43.4, 0)
-    expect(estimatedTripMin(A, B)).toBe(175)
+    expect(estimatedTripMin(A, B, 15)).toBe(175)
+    expect(estimatedTripMin(A, B, 22)).toBe(120)
+    expect(estimatedTripMin(A, B, 5)).toBe(520)
+    expect(travelModeOf('pied').kmh).toBe(5)
+    expect(travelModeOf('inconnu').value).toBe('velo')
     expect(Math.round(bearingDeg(A, B))).toBe(13)
     expect(tripPositions(A, B)).toHaveLength(25)
     expect(tripPositions(A, null)).toEqual([A])
@@ -169,7 +173,7 @@ describe('séries', () => {
 
 describe('verdict', () => {
   it('sec partout : OUI sans détail quand rien n\'est prévu sur 48 h', () => {
-    expect(computeVerdict(tripOf({ mf: [mfWith(), null] }), 15, NOW, NOW)).toEqual({ state: 'oui', big: 'OUI', sub: '', detail: '' })
+    expect(computeVerdict(tripOf({ mf: [mfWith(), null] }), 15, NOW, NOW)).toEqual({ state: 'oui', big: 'OUI', sub: '', span: '', detail: '' })
   })
   it('sec puis pluie dans l\'après-midi : OUI, sec jusqu\'à', () => {
     const t = tripOf({ mf: [mfWith(), null], slots: [slotsWith([[360, 1]]), slotsWith()] })
@@ -177,12 +181,12 @@ describe('verdict', () => {
   })
   it('pluie au deuxième pas MF seulement : prévue, pas en ce moment, comme la frise', () => {
     const t = tripOf({ mf: [mfWith(1, { 10: 3, 15: 3 }), null] })
-    expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h10' })
+    expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h10', span: '10 min sur 15' })
     expect(timelineCells(t, NOW, 15).findIndex((c) => c.wet)).toBe(2)
   })
   it('pluie faible MF maintenant : BRUINE orange avec prochain départ au sec', () => {
     const v = computeVerdict(tripOf({ mf: [mfWith(2), null] }), 15, NOW, NOW)
-    expect(v).toMatchObject({ state: 'bof', big: 'BRUINE', sub: 'En ce moment', detail: 'Prochain départ au sec : 9h05.' })
+    expect(v).toMatchObject({ state: 'bof', big: 'BRUINE', sub: 'En ce moment', span: 'sur tout le trajet', detail: 'Prochain départ au sec : 9h05.' })
   })
   it('bruine prévue : BRUINE orange avec son heure', () => {
     const v = computeVerdict(tripOf({ mf: [mfWith(1, { 30: 2, 35: 2 }), null] }), 60, NOW, NOW)
@@ -196,11 +200,11 @@ describe('verdict', () => {
   it('pluie prévue au-delà de l\'heure MF : dépend de la durée du trajet', () => {
     const t = tripOf({ mf: [mfWith(), null], slots: [slotsWith([[90, 2]]), slotsWith()] })
     expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'oui', detail: 'Sec jusqu\'à 9h30 environ.' })
-    expect(computeVerdict(t, 120, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 9h30', detail: 'Prochain départ au sec : 9h45.' })
+    expect(computeVerdict(t, 120, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 9h30', span: '15 min sur 2 h', detail: 'Prochain départ au sec : 9h45.' })
   })
   it('MF muet : la lame d\'eau radar confirmée fait foi, un parasite isolé non', () => {
     const wet: FrameSample[] = [{ time: NOW - 10 * MIN, past: true, mm: [2] }, { time: NOW - 5 * MIN, past: true, mm: [2] }]
-    expect(computeVerdict(tripOf({ samples: wet }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'En ce moment, vue au radar', detail: 'Averse non prévue, reviens voir quand elle passe.' })
+    expect(computeVerdict(tripOf({ samples: wet }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'En ce moment, vue au radar', span: '', detail: 'Averse non prévue, reviens voir quand elle passe.' })
     const glitch: FrameSample[] = [{ time: NOW - 10 * MIN, past: true, mm: [0] }, { time: NOW - 5 * MIN, past: true, mm: [2] }]
     expect(computeVerdict(tripOf({ samples: glitch }), 15, NOW, NOW).state).toBe('oui')
     expect(radarNowMm(wet)).toBe(2)
@@ -225,10 +229,17 @@ describe('verdict', () => {
   it('trajet : pluie à l\'arrivée lue dans MF de l\'arrivée, départ au sec cohérent', () => {
     const t = tripOf({ dest: true, mf: [mfWith(1), mfWith(3)] })
     const v = computeVerdict(t, 20, NOW, NOW)
-    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h23 à l\'arrivée', detail: 'Prochain départ au sec : 8h50.' })
+    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h23 à l\'arrivée', span: '5 min sur 20', detail: 'Prochain départ au sec : 8h50.' })
     const cells = timelineCells(t, NOW, 20)
     expect(cells[0].wet).toBe(true)
     expect(cells.find((c) => !c.wet)?.start).toBe(T8 + 50 * MIN)
+  })
+  it('trajet court : la durée sous la pluie ne dit pas tout le trajet quand un bout est sec', () => {
+    const t = tripOf({ dest: true, mf: [mfWith(1), mfWith(3)] })
+    expect(computeVerdict(t, 5, NOW, NOW)).toMatchObject({ state: 'pluie', span: '' })
+    expect(computeVerdict(t, 10, NOW, NOW)).toMatchObject({ state: 'pluie', span: '5 min sur 10' })
+    const both = tripOf({ dest: true, mf: [mfWith(3), mfWith(3)], slots: [slotsWith([[0, 2], [15, 2]]), slotsWith([[0, 2], [15, 2]])] })
+    expect(computeVerdict(both, 10, NOW, NOW).span).toBe('sur tout le trajet')
   })
   it('trajet : pluie au premier pas MF du départ, verdict et frise d\'accord', () => {
     const t = tripOf({ dest: true, mf: [mfWith(3), mfWith(1)] })
@@ -243,7 +254,7 @@ describe('verdict', () => {
       samples.push({ time: T8 + m * MIN, past: m <= 0, mm })
     }
     const v = computeVerdict(tripOf({ dest: true, mf: [mfWith(1), mfWith(1)], samples }), 20, NOW, NOW)
-    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h15 en route' })
+    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h15 en route', span: '5 min sur 20' })
   })
   it('série vide à une extrémité du trajet : données incomplètes plutôt qu\'un faux verdict', () => {
     const v = computeVerdict(tripOf({ dest: true, slots: [slotsWith(), []] }), 20, NOW, NOW)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { dest, saved, savedIndex, setTripMinByUser, tripMin } from '../store'
-import { distanceKm, estimatedTripMin, fmtMinutes, MAX_TRIP_MIN, MIN_TRIP_MIN, TRIP_SPEED_KMH, type Place } from '../lib/meteo'
+import { dest, saved, savedIndex, setTripMinByUser, travelMode, tripMin } from '../store'
+import { distanceKm, estimatedTripMin, fmtMinutes, MAX_TRIP_MIN, MIN_TRIP_MIN, travelModeOf, type Place } from '../lib/meteo'
 import SheetDialog from './SheetDialog.vue'
 
 const props = defineProps<{ open: boolean; place: Place }>()
@@ -15,8 +15,9 @@ const hint = computed(() => {
   const d = dest.value
   if (!d) return { text: 'C\'est le temps que tu passes dehors : le verdict regarde la pluie sur cette durée.', warn: false }
   const km = distanceKm(props.place, d)
-  const min = Math.max(MIN_TRIP_MIN, estimatedTripMin(props.place, d))
-  const base = 'À vol d\'oiseau ' + (km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)) + ' km, soit environ ' + fmtMinutes(min) + ' à ' + TRIP_SPEED_KMH + ' km/h.'
+  const mode = travelModeOf(travelMode.value)
+  const min = Math.max(MIN_TRIP_MIN, estimatedTripMin(props.place, d, mode.kmh))
+  const base = 'À vol d\'oiseau ' + (km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)) + ' km, soit environ ' + fmtMinutes(min) + ' ' + mode.by + ' (' + mode.kmh + ' km/h).'
   if (min > MAX_TRIP_MIN) {
     return { text: base + ' Trop long pour une lecture sur le parcours : l\'app suppose que tu le fais en ' + fmtMinutes(MAX_TRIP_MIN) + ', fie-toi surtout au départ et à l\'arrivée.', warn: true }
   }

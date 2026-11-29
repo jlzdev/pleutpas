@@ -2,9 +2,9 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   dest, insertSaved, MAX_SAVED, moveSavedUp, reminderTime, removeSaved, renameSaved, replaceSavedWithCurrent,
-  saved, savedIndex, setReminderTime, setSavedTripMin, type SavedTrip,
+  saved, savedIndex, setReminderTime, setSavedTripMin, setTravelMode, travelMode, type SavedTrip,
 } from '../store'
-import { fmtMinutes, MAX_TRIP_MIN, MIN_TRIP_MIN, placeUrl, routeLabel, type Place } from '../lib/meteo'
+import { fmtMinutes, MAX_TRIP_MIN, MIN_TRIP_MIN, placeUrl, routeLabel, TRAVEL_MODES, type Place } from '../lib/meteo'
 import { buildReminderIcs, downloadIcs, parseHHMM, REMINDER_LEAD_MIN, reminderLabel } from '../lib/ics'
 import { setTheme, theme, type Theme } from '../lib/theme'
 import SheetDialog from './SheetDialog.vue'
@@ -159,6 +159,14 @@ function addReminder(): void {
       <span class="truncate">Partager {{ label }}</span>
     </button>
     <p v-if="shareMsg" class="mt-1.5 break-all text-[13px] text-dim" role="status">{{ shareMsg }}</p>
+
+    <h3 id="modeLabel" class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="15.5" r="2"/><circle cx="15.5" cy="4.5" r="2"/><path d="M6 14l8-8" stroke-dasharray="2.5 2.5"/></svg>Je me déplace</h3>
+    <div class="flex gap-2" role="radiogroup" aria-labelledby="modeLabel">
+      <button
+        v-for="m in TRAVEL_MODES" :key="m.value" type="button" role="radio" :aria-checked="travelMode === m.value"
+        class="pickbtn flex-auto" :class="travelMode === m.value ? '!border-accent' : 'pickbtn-dim'" @click="setTravelMode(m.value)"
+      >{{ m.label }}</button>
+    </div>
 
     <h3 class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/></svg>Rappel dans l'agenda *</h3>
     <div class="flex items-center gap-2">

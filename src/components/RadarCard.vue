@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dest, futureRain, recenterTick, setDest } from '../store'
 import { bearingDeg, fmtHM, FRANCE_BOUNDS, type Place } from '../lib/meteo'
 import { rainLayer, type RainLayer } from '../lib/rainLayer'
@@ -35,6 +35,15 @@ const PIN_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stro
   + '<path d="M10 18.5c-3.3-4-5.5-7.1-5.5-10a5.5 5.5 0 0 1 11 0c0 2.9-2.2 6-5.5 10z"/><circle cx="10" cy="8.5" r="2"/></svg>'
 const LOCATE_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
   + '<circle cx="10" cy="10" r="5"/><circle cx="10" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3"/></svg>'
+const SIZE_SVG = (d: string) => '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'
+const EXPAND_SVG = SIZE_SVG('M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5')
+const SHRINK_SVG = SIZE_SVG('M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5')
+const EXPAND_LABEL = 'Agrandir la carte'
+const SHRINK_LABEL = 'Réduire la carte'
+let sizeBtn: HTMLAnchorElement | null = null
+const big = ref(false)
+const holdHeight = ref(0)
+const sectionEl = ref<HTMLElement | null>(null)
 
 const mapEl = ref<HTMLDivElement | null>(null)
 const frameIdx = ref(0)
@@ -292,6 +301,29 @@ function onCancel(): void {
   recenter()
 }
 
+const inBigState = (): boolean => (history.state as { ppMap?: boolean } | null)?.ppMap === true
+
+async function setBig(on: boolean, reframe = false): Promise<void> {
+  if (!map || big.value === on) return
+  const keepFraming = reframe || !viewMoved()
+  if (on) holdHeight.value = sectionEl.value?.offsetHeight ?? 0
+  big.value = on
+  document.documentElement.style.overflow = on ? 'hidden' : ''
+  if (on) history.pushState({ ppMap: true }, '')
+  else if (inBigState()) history.back()
+  await nextTick()
+  map?.invalidateSize({ animate: false })
+  if (keepFraming && !picking.value) recenter()
+}
+
+function onPop(): void {
+  if (big.value && !inBigState()) void setBig(false)
+}
+
+function onKey(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && big.value) void setBig(false)
+}
+
 function controlButton(bar: HTMLElement, cls: string, label: string, svg: string, onClick: () => void): HTMLAnchorElement {
   const a = L.DomUtil.create('a', 'map-ctl ' + cls, bar) as HTMLAnchorElement
   a.href = '#'
@@ -314,6 +346,7 @@ function mapControls(): L.Control {
       locateBtn = controlButton(bar, 'locate-me', 'Centrer la carte sur ma position', LOCATE_SVG, () => { void locateOnMap() })
       locateBtn.setAttribute('aria-busy', 'false')
     }
+    sizeBtn = controlButton(bar, 'map-size', EXPAND_LABEL, EXPAND_SVG, () => { void setBig(!big.value) })
     return bar
   }
   return ctl
@@ -358,12 +391,22 @@ onMounted(() => {
   arrows = ARROW_AT.map(() => L.marker([0, 0], { icon: arrowIcon(0), interactive: false, keyboard: false, zIndexOffset: 500 }))
   recenter()
   window.addEventListener('resize', onResize)
+  window.addEventListener('popstate', onPop)
+  window.addEventListener('keydown', onKey)
   rebuild()
 })
 
 watch(futureRain, rebuild)
 watch(recenterTick, recenter)
 watch(locating, (busy) => locateBtn?.setAttribute('aria-busy', String(busy)))
+watch(big, (on) => {
+  if (!sizeBtn) return
+  const label = on ? SHRINK_LABEL : EXPAND_LABEL
+  sizeBtn.innerHTML = on ? SHRINK_SVG : EXPAND_SVG
+  sizeBtn.setAttribute('aria-label', label)
+  sizeBtn.title = label
+})
+watch([() => props.place, dest], () => { if (big.value && !picking.value) void setBig(false, true) })
 watch(picking, (on) => {
   pickBtn?.setAttribute('aria-pressed', String(on))
   if (!on) pickBtn?.focus({ preventScroll: true })
@@ -372,6 +415,12 @@ watch(picking, (on) => {
 onBeforeUnmount(() => {
   stopPlay()
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('popstate', onPop)
+  window.removeEventListener('keydown', onKey)
+  if (big.value) {
+    document.documentElement.style.overflow = ''
+    if (inBigState()) history.back()
+  }
   map?.remove()
   map = null
   layer = null
@@ -379,10 +428,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card">
-    <h2 class="hdr">Radar de précipitation</h2>
-    <div class="relative">
-      <div ref="mapEl" class="radar-map h-[340px] rounded-card bg-night desk:h-[520px]"></div>
+  <section ref="sectionEl" class="card" :style="big ? { minHeight: holdHeight + 'px' } : undefined">
+    <div :class="{ 'fixed inset-0 z-[1090] flex flex-col bg-panel px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-[calc(0.875rem+env(safe-area-inset-top))]': big }">
+    <div class="flex items-center justify-between gap-2" :class="{ 'mb-2.5': big }">
+      <h2 class="hdr" :class="{ '!mb-0': big }">Radar de précipitation</h2>
+      <button v-if="big" type="button" class="iconbtn iconbtn-sm" :aria-label="SHRINK_LABEL" :title="SHRINK_LABEL" @click="setBig(false)">
+        <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+    <div class="relative" :class="big ? 'min-h-0 flex-1' : 'h-[340px] desk:h-[520px]'">
+      <div ref="mapEl" class="radar-map h-full rounded-card bg-night"></div>
       <div
         v-if="current"
         class="pointer-events-none absolute left-2 top-2 z-[1000] rounded-ctl px-2.5 py-1 text-xs font-bold transition-colors"
@@ -413,5 +468,6 @@ onBeforeUnmount(() => {
       </div>
       <div class="mt-2 text-xs text-dim">{{ note }} Avec l'épingle, choisis un lieu directement sur la carte.</div>
     </template>
+    </div>
   </section>
 </template>
