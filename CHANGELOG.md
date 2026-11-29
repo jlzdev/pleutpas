@@ -6,6 +6,14 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.18.1] - 2026-11-29
+
+### Corrections
+
+- Note sous le verdict : un simple "risque d'orages" annoncé par Météo-France s'écrit "Risque d'orage vers 17h.", sans gras, et passe après la neige et la pluie verglaçante. Il n'est plus présenté comme un orage.
+- Note sous le verdict : "Brouillard dense jusqu'à 9h." donne l'heure où le brouillard cesse d'être dense, plus celle de la fin de tout l'épisode. Un brouillard qui devient dense dans les deux heures est annoncé comme tel ("Brouillard dense vers 9h.").
+- Note sous le verdict : les bancs de brouillard s'écrivent "Bancs de brouillard", sans heure de fin, au lieu de "Brouillard jusqu'à...". "Brouillard givrant" garde son nom.
+
 ## [1.18.0] - 2026-11-29
 
 ### Améliorations

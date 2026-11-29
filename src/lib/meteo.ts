@@ -76,7 +76,8 @@ export interface WeatherNoteInfo {
   now: boolean
   pct: number
   until?: number
-  dense?: boolean
+  level?: number
+  word?: string
 }
 
 export interface VerdictView {
@@ -372,35 +373,52 @@ export function fmtConditions(c: Conditions, headingDeg: number | null = null): 
 
 export const FREEZING_MIN_PCT = 30
 export const FREEZING_STRONG_PCT = 60
-const NOTE_RANK: Record<WeatherNoteInfo['kind'], number> = { brouillard: 1, risque: 2, neige: 3, verglacant: 4, orage: 5 }
-const isFog = (h: MfHour): boolean => h.desc.toLowerCase().includes('brouillard')
+const NOTE_RANK: Record<WeatherNoteInfo['kind'], number> = { brouillard: 1, risque: 2, neige: 4, verglacant: 5, orage: 6 }
+const STORM_RISK_RANK = 3
+const FOG_WORDS = ['', 'Bancs de brouillard', 'Brouillard', 'Brouillard dense']
+const FOG_PLAIN = 2
+
+function fogLevel(h: MfHour): number {
+  const d = h.desc.toLowerCase()
+  if (!d.includes('brouillard') || d.startsWith('brume')) return 0
+  return d.includes('dense') ? 3 : d.includes('bancs') ? 1 : FOG_PLAIN
+}
+
+const isStormRisk = (h: MfHour): boolean => h.desc.toLowerCase().startsWith('risque')
+const noteRank = (w: WeatherNoteInfo): number => (w.kind === 'orage' && w.level === 0 ? STORM_RISK_RANK : NOTE_RANK[w.kind])
 
 export function weatherNoteAt(fc: MfForecast, fromMs: number): WeatherNoteInfo | null {
   const endMs = timelineEndMs(fromMs)
   const hours = fc.hours.filter((h) => h.end > fromMs && h.start < endMs)
   const info = (h: MfHour, kind: WeatherNoteInfo['kind']): WeatherNoteInfo => ({ kind, time: Math.max(h.start, fromMs), now: h.start <= fromMs, pct: 0 })
-  const storm = hours.find((h) => h.desc.toLowerCase().includes('orage'))
+  const storms = hours.filter((h) => h.desc.toLowerCase().includes('orage'))
+  const storm = storms.find((h) => !isStormRisk(h))
   if (storm) return info(storm, 'orage')
   const ice = hours.find((h) => h.desc.toLowerCase().includes('vergla'))
   if (ice) return info(ice, 'verglacant')
   const snow = hours.find((h) => h.snowCm > 0 || h.desc.toLowerCase().includes('neige'))
   if (snow) return info(snow, 'neige')
+  if (storms.length) return { ...info(storms[0], 'orage'), level: 0 }
   let worst: MfHazard | null = null
   for (const hz of fc.hazards) {
     if (hz.end > fromMs && hz.start < endMs && (!worst || hz.freezingPct > worst.freezingPct)) worst = hz
   }
   if (worst && worst.freezingPct >= FREEZING_MIN_PCT) return { kind: 'risque', time: worst.start, now: true, pct: worst.freezingPct }
-  const fog = hours.find(isFog)
+  const level = Math.max(0, ...hours.map(fogLevel))
+  const fog = hours.find((h) => level > 0 && fogLevel(h) === level)
   if (!fog) return null
+  const word = fog.desc.toLowerCase().includes('givrant') ? 'Brouillard givrant' : FOG_WORDS[level]
+  if (level < FOG_PLAIN) return { ...info(fog, 'brouillard'), level, word }
   let last = fc.hours.indexOf(fog)
-  while (last + 1 < fc.hours.length && isFog(fc.hours[last + 1]) && fc.hours[last + 1].start === fc.hours[last].end) last++
+  while (last + 1 < fc.hours.length && fogLevel(fc.hours[last + 1]) >= level && fc.hours[last + 1].start === fc.hours[last].end) last++
   const lifts = last + 1 < fc.hours.length ? fc.hours[last].end : undefined
-  return { ...info(fog, 'brouillard'), until: lifts, dense: fog.desc.toLowerCase().includes('dense') }
+  return { ...info(fog, 'brouillard'), until: lifts, level, word }
 }
 
 function worseNote(a: WeatherNoteInfo, b: WeatherNoteInfo): boolean {
-  if (NOTE_RANK[b.kind] !== NOTE_RANK[a.kind]) return NOTE_RANK[b.kind] > NOTE_RANK[a.kind]
+  if (noteRank(b) !== noteRank(a)) return noteRank(b) > noteRank(a)
   if (b.kind === 'risque') return b.pct > a.pct
+  if (b.kind === 'brouillard' && b.level !== a.level) return (b.level ?? 0) > (a.level ?? 0)
   if (b.now !== a.now) return b.now
   return b.time < a.time
 }
@@ -409,11 +427,12 @@ export function fmtWeatherNote(w: WeatherNoteInfo, nowMs: number, where = ''): I
   if (w.kind === 'risque') {
     return { text: 'Risque de verglas' + where + ' ' + Math.round(w.pct) + ' %.', strong: w.pct >= FREEZING_STRONG_PCT }
   }
-  const word = { orage: 'Orage', verglacant: 'Pluie verglaçante', neige: 'Neige', brouillard: w.dense ? 'Brouillard dense' : 'Brouillard' }[w.kind]
+  const stormRisk = w.kind === 'orage' && w.level === 0
+  const word = { orage: stormRisk ? 'Risque d\'orage' : 'Orage', verglacant: 'Pluie verglaçante', neige: 'Neige', brouillard: w.word ?? FOG_WORDS[FOG_PLAIN] }[w.kind]
   const isNow = w.now && w.time <= nowMs + STEP_5MIN_MS
   const when = w.kind === 'brouillard' && w.now && w.until !== undefined ? ' jusqu\'à ' + fmtDayHM(w.until, nowMs)
     : isNow ? ' en ce moment' : ' vers ' + fmtDayHM(w.time, nowMs)
-  return { text: word + where + when + '.', strong: w.kind === 'verglacant' || w.kind === 'orage' }
+  return { text: word + where + when + '.', strong: w.kind === 'verglacant' || (w.kind === 'orage' && !stormRisk) }
 }
 
 export function weatherNote(a: MfForecast | null, b: MfForecast | null, hasDest: boolean, fromMs: number, nowMs = fromMs): InfoText | null {
