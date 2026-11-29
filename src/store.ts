@@ -13,6 +13,7 @@ import {
   STEP_5MIN_MS,
   timelineEndMs,
   travelModeOf,
+  outlookMinutesOf,
   tripPositions,
   type FrameSample,
   type MfEntry,
@@ -43,6 +44,7 @@ const KEY_SAVED = 'pleutpas.saved'
 const KEY_RECENTS = 'pleutpas.recents'
 const KEY_REMINDER = 'pleutpas.reminderTime'
 const KEY_MODE = 'pleutpas.mode'
+const KEY_OUTLOOK = 'pleutpas.outlook'
 export const MAX_SAVED = 6
 const MAX_RECENTS = 5
 const FORECAST_TTL_MS = 15 * 60 * 1000
@@ -138,6 +140,12 @@ function loadPlaces(): [Place | null, Place | null] {
 
 const [initialPlace, initialDest] = loadPlaces()
 
+function loadOutlookMin(): number[] {
+  let raw: unknown = null
+  try { raw = JSON.parse(lsGet(KEY_OUTLOOK) ?? 'null') } catch { /* entree corrompue */ }
+  return outlookMinutesOf(raw)
+}
+
 function loadTrip(): number {
   return clampTrip(parseInt(lsGet(KEY_TRIP) ?? '', 10) || 15)
 }
@@ -149,6 +157,7 @@ export const saved = ref<SavedTrip[]>(loadSaved())
 export const recents = ref<Place[]>(loadRecents())
 export const reminderTime = ref(parseHHMM(lsGet(KEY_REMINDER) ?? '') ? (lsGet(KEY_REMINDER) as string) : '08:00')
 export const travelMode = ref<TravelMode>(travelModeOf(lsGet(KEY_MODE)).value)
+export const outlookMin = ref(loadOutlookMin())
 export const forecast = ref<PointForecast | null>(null)
 export const forecastDest = ref<PointForecast | null>(null)
 export const fetchedAt = ref<number | null>(null)
@@ -457,6 +466,12 @@ export function setTravelMode(m: TravelMode): void {
   travelMode.value = m
   lsSet(KEY_MODE, m)
   if (place.value && dest.value && savedIndex.value < 0) setTripMin(estimateTrip(place.value, dest.value))
+}
+
+export function setOutlookMin(i: number, min: number): void {
+  const next = outlookMinutesOf(outlookMin.value.map((v, k) => (k === i ? min : v)))
+  outlookMin.value = next
+  lsSet(KEY_OUTLOOK, JSON.stringify(next))
 }
 
 export function setReminderTime(v: string): void {

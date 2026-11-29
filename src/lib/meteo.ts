@@ -747,6 +747,7 @@ export interface DayCell {
   wetAt: number | null
   pct: number
   probaStart: number
+  showerKnown: boolean
 }
 
 export function nextWetSlotMs(rain: Slot[], fromMs: number, untilMs: number): number {
@@ -781,24 +782,31 @@ export function dayCells(fc: PointForecast | null, nowMs: number): DayCell[] {
     }
     if (covered < 60) break
     const proba = spanAt(fc.proba, h0)
-    cells.push({ start: h0, mm, maxMm15, wetAt, pct: proba?.pct ?? 0, probaStart: proba?.start ?? h0 })
+    const tranche = proba ?? { start: h0, end: h1 }
+    cells.push({
+      start: h0, mm, maxMm15, wetAt, pct: proba?.pct ?? 0, probaStart: tranche.start,
+      showerKnown: showerKnown(fc.rain, tranche.start, tranche.end),
+    })
   }
   return cells
 }
 
 export const OUTLOOK_DAYS = 4
-export const OUTLOOK_HOURS = [8, 18]
+export const OUTLOOK_DEFAULT_MIN = [8 * 60, 18 * 60]
+const OUTLOOK_STEP_MIN = 30
+const OUTLOOK_RANGES = [[4 * 60, 12 * 60], [12 * 60 + 30, 23 * 60]]
+export const OUTLOOK_CHOICES = OUTLOOK_RANGES.map(([from, to]) =>
+  Array.from({ length: (to - from) / OUTLOOK_STEP_MIN + 1 }, (_, i) => from + i * OUTLOOK_STEP_MIN))
+export const SHOWER_KNOWN_MM = 0.05
 const OUTLOOK_SHOWER_SPAN_MS = 3 * HOUR_MS
 const OUTLOOK_SHOWER_PCT = 40
 const OUTLOOK_SHOWER_PCT_LONG = 60
 const OUTLOOK_WET_CUMUL_MM = 0.3
 const OUTLOOK_RAIN_CUMUL_MM = 3
-const OUTLOOK_KNOWN_MM = 0.05
 
 export interface OutlookCell {
   time: number
   state: VerdictView['state']
-  shower: boolean
   showerMaxMm: number
 }
 
@@ -807,41 +815,78 @@ export interface OutlookDay {
   cells: OutlookCell[]
 }
 
-function cumulMm(slots: Slot[], fromMs: number, toMs: number): number {
+export function fmtClockMin(min: number): string {
+  const m = min % 60
+  return Math.floor(min / 60) + 'h' + (m ? String(m).padStart(2, '0') : '')
+}
+
+export function outlookMinutesOf(raw: unknown): number[] {
+  return OUTLOOK_CHOICES.map((choices, i) => {
+    const v = Array.isArray(raw) ? raw[i] : null
+    return choices.includes(v) ? v : OUTLOOK_DEFAULT_MIN[i]
+  })
+}
+
+const isTranche = (s: Slot) => s.end - s.start > HOUR_MS
+
+function cumulMm(slots: Slot[], fromMs: number, toMs: number, wholeTranches = false): number {
   let mm = 0
   for (const s of slots) {
     const overlap = Math.min(s.end, toMs) - Math.max(s.start, fromMs)
-    if (overlap > 0) mm += (s.mm * overlap) / (INTENSITY_MIN * 60000)
+    if (overlap <= 0) continue
+    mm += (s.mm * (wholeTranches && isTranche(s) ? s.end - s.start : overlap)) / (INTENSITY_MIN * 60000)
   }
   return mm
 }
 
+// une tranche Meteo-France de 3 ou 6 h compte pour son cumul entier : au prorata, le meme cumul
+// passerait ou non le seuil selon l'heure choisie a l'interieur de la tranche
+export function showerKnown(slots: Slot[], fromMs: number, toMs: number): boolean {
+  return cumulMm(slots, fromMs, toMs, true) >= SHOWER_KNOWN_MM
+}
+
+const STATE_RANK: VerdictView['state'][] = ['oui', 'bof', 'pluie']
+
 // au-dela d'environ 36 h Meteo-France donne la pluie par tranches de 3 puis 6 h : l'intensite
 // d'un creneau y est une moyenne, on juge donc la tranche sur son cumul et non sur les seuils du verdict
 function outlookState(trip: Trip, ends: number[], time: number, tripMin: number): VerdictView['state'] {
-  const tranches = ends.map((e) => slotAt(trip.slots[e], time))
-  if (tranches.every((s) => s !== null && s.end - s.start > HOUR_MS)) {
-    const cumul = Math.max(...tranches.map((s) => cumulMm([s!], s!.start, s!.end)))
-    return cumul < OUTLOOK_WET_CUMUL_MM ? 'oui' : cumul < OUTLOOK_RAIN_CUMUL_MM ? 'bof' : 'pluie'
+  const endMs = time + tripMin * 60000
+  const spans = ends.flatMap((e) => trip.slots[e].filter((s) => s.end > time && s.start < endMs))
+  const tranches = spans.filter(isTranche)
+  let rank = 0
+  if (tranches.length < spans.length || !spans.length) {
+    const w = maxMmWindow(trip, time, tripMin)
+    if (!w) return 'inconnu'
+    rank = w.mm < WET_MM ? 0 : w.mm < LIGHT_MAX_MM ? 1 : 2
   }
-  const w = maxMmWindow(trip, time, tripMin)
-  return !w ? 'inconnu' : w.mm < WET_MM ? 'oui' : w.mm < LIGHT_MAX_MM ? 'bof' : 'pluie'
+  if (tranches.length) {
+    const cumul = Math.max(...tranches.map((s) => cumulMm([s], s.start, s.end)))
+    rank = Math.max(rank, cumul < OUTLOOK_WET_CUMUL_MM ? 0 : cumul < OUTLOOK_RAIN_CUMUL_MM ? 1 : 2)
+  }
+  return STATE_RANK[rank]
 }
 
-export function outlookDays(trip: Trip, probas: (ProbaSpan[] | null)[], tripMin: number, nowMs: number): OutlookDay[] {
+export function outlookDays(
+  trip: Trip,
+  probas: (ProbaSpan[] | null)[],
+  tripMin: number,
+  nowMs: number,
+  minutes = OUTLOOK_DEFAULT_MIN,
+): OutlookDay[] {
   const today = clockParts(nowMs)
   const ends = trip.hasDest ? [0, 1] : [0]
   const days: OutlookDay[] = []
   for (let d = 1; d <= OUTLOOK_DAYS; d++) {
-    const cells = OUTLOOK_HOURS.map((h): OutlookCell => {
-      const time = zonedTimeMs(today.year, today.month, today.day + d, h, 0)
+    const cells = minutes.map((min): OutlookCell => {
+      const time = zonedTimeMs(today.year, today.month, today.day + d, Math.floor(min / 60), min % 60)
       const state = outlookState(trip, ends, time, tripMin)
-      const shower = state === 'oui' && ends.some((e) => {
-        const p = spanAt(probas[e] ?? [], time)
-        return !!p && p.pct >= (p.end - p.start > OUTLOOK_SHOWER_SPAN_MS ? OUTLOOK_SHOWER_PCT_LONG : OUTLOOK_SHOWER_PCT)
-      })
-      const cumul = Math.max(...ends.map((e) => cumulMm(trip.slots[e], time, time + OUTLOOK_SHOWER_SPAN_MS)))
-      return { time, state, shower, showerMaxMm: shower && cumul >= OUTLOOK_KNOWN_MM ? Math.max(1, Math.round(cumul)) : 0 }
+      const until = time + OUTLOOK_SHOWER_SPAN_MS
+      const shower = state === 'oui' && ends.some((e) => (probas[e] ?? []).some((p) =>
+        p.end > time && p.start < until
+        && p.pct >= (p.end - p.start > OUTLOOK_SHOWER_SPAN_MS ? OUTLOOK_SHOWER_PCT_LONG : OUTLOOK_SHOWER_PCT)
+        && showerKnown(trip.slots[e], Math.max(p.start, time), Math.min(p.end, until))))
+      const cumul = Math.max(...ends.map((e) => cumulMm(trip.slots[e], time, until)))
+      return { time, state, showerMaxMm: shower ? Math.max(1, Math.round(cumul)) : 0 }
     })
     if (cells.every((c) => c.state === 'inconnu')) break
     days.push({ time: cells[0].time, cells })

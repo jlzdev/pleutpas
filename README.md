@@ -2,7 +2,7 @@
 
 Est-ce que je peux prendre mon vélo maintenant, et sinon à quelle heure ? Gros verdict
 OUI / BRUINE / PLUIE selon la pluie sur la durée du trajet, prévision fine sur les 2 prochaines
-heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) vue de la suite de la journée et tendance des quatre jours suivants (départ à 8h et à 18h),
+heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) vue de la suite de la journée et tendance des quatre jours suivants (départ le matin et le soir, aux heures de son choix),
 pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain matin) ;
 sous BRUINE ou PLUIE, le temps passé sous la pluie sur le trajet ("5 min sur 25") ;
 orage, neige, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),

@@ -1,4 +1,4 @@
-import { placeUrl, routeLabel, type Place } from './meteo'
+import { fmtClockMin, placeUrl, routeLabel, type Place } from './meteo'
 
 export const REMINDER_LEAD_MIN = 15
 const CRLF = '\r\n'
@@ -16,9 +16,7 @@ export function parseHHMM(v: string): [number, number] | null {
 export function reminderLabel(hhmm: string): string {
   const hm = parseHHMM(hhmm)
   if (!hm) return ''
-  const total = (hm[0] * 60 + hm[1] - REMINDER_LEAD_MIN + 1440) % 1440
-  const m = total % 60
-  return Math.floor(total / 60) + 'h' + (m ? String(m).padStart(2, '0') : '')
+  return fmtClockMin((hm[0] * 60 + hm[1] - REMINDER_LEAD_MIN + 1440) % 1440)
 }
 
 export function reminderMs(hhmm: string): number | null {

@@ -6,6 +6,18 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.20.0] - 2026-11-29
+
+### Améliorations
+
+- Les prochains jours : les heures du matin et du soir se règlent en touchant l'en-tête de chaque colonne (8h et 18h par défaut, par demi-heure, de 4h à 12h le matin et de 12h30 à 23h le soir). Le choix est mémorisé sur l'appareil.
+
+### Corrections
+
+- Les prochains jours : une case n'est plus hachurée sur un simple pourcentage de risque. Quand Météo-France ne prévoit aucun cumul, la case affiche OUI, comme sa propre prévision. La case hachurée ("0 à 2 mm") est réservée aux averses annoncées dans les 3 heures qui suivent le départ : il faut un risque suffisant et un peu d'eau prévue (au moins 0,05 mm) dans la même tranche de risque. La mention "Averses ?" disparaît.
+- La suite de la journée : même règle, une tranche de risque n'est hachurée "averses possibles" que si Météo-France y prévoit un peu d'eau. Un risque affiché seul, sans cumul, laisse les cases sèches. Quand plusieurs plages hachurées se suivent, la phrase les couvre toutes ("Averses possibles par moments entre 14h et 20h").
+- Les prochains jours, au-delà de demain : une tranche Météo-France de 3 ou 6 heures compte pour son cumul entier, la case ne change plus selon l'heure choisie à l'intérieur de la tranche. Un trajet qui déborde sur la tranche suivante est jugé sur la plus pluvieuse des deux.
+
 ## [1.19.0] - 2026-11-29
 
 ### Améliorations

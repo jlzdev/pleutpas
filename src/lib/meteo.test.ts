@@ -4,7 +4,7 @@ import {
   estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
-  weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS, outlookDays,
+  weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS, outlookDays, outlookMinutesOf, fmtClockMin,
   type FrameSample, type MfEntry, type MfForecast, type PointForecast, type Slot, type Trip,
 } from './meteo'
 
@@ -305,11 +305,11 @@ describe('prochains jours', () => {
     expect(days).toHaveLength(4)
     expect(days[0].cells.map((c) => c.time)).toEqual([T8 + 24 * HOUR_MS, T8 + 34 * HOUR_MS])
     expect(days[0].cells.map((c) => c.state)).toEqual(['pluie', 'oui'])
-    expect(days[0].cells[1]).toMatchObject({ shower: true, showerMaxMm: 0 })
-    expect(days[1].cells.map((c) => [c.state, c.shower])).toEqual([['oui', false], ['oui', false]])
+    expect(days[0].cells[1]).toMatchObject({ state: 'oui', showerMaxMm: 0 })
+    expect(days[1].cells.map((c) => [c.state, c.showerMaxMm])).toEqual([['oui', 0], ['oui', 0]])
     expect(days[2].cells.map((c) => c.state)).toEqual(['oui', 'bof'])
     expect(computeVerdict(t, 15, NOW, NOW, days[2].cells[1].time).state).toBe('bof')
-    expect(days[3].cells[0]).toMatchObject({ state: 'oui', shower: true, showerMaxMm: 1 })
+    expect(days[3].cells[0]).toMatchObject({ state: 'oui', showerMaxMm: 1 })
   })
   it('tranches de 3 et 6 h : jugées sur leur cumul, seuil de risque relevé sur 6 h', () => {
     const tranche = (startH: number, hours: number, cumul: number): Slot => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, mm: cumul / (hours * 4) })
@@ -321,15 +321,58 @@ describe('prochains jours', () => {
     ]
     const days = outlookDays(tripOf({ slots: [rain, slotsWith()] }), [proba, null], 15, NOW)
     expect(days[0].cells.map((c) => c.state)).toEqual(['bof', 'oui'])
-    expect(days[0].cells[1]).toMatchObject({ shower: true, showerMaxMm: 1 })
-    expect(days[1].cells.map((c) => [c.state, c.shower])).toEqual([['pluie', false], ['oui', false]])
-    expect(days[2].cells[0]).toMatchObject({ state: 'oui', shower: true, showerMaxMm: 0 })
+    expect(days[0].cells[1]).toMatchObject({ state: 'oui', showerMaxMm: 1 })
+    expect(days[1].cells.map((c) => [c.state, c.showerMaxMm])).toEqual([['pluie', 0], ['oui', 0]])
+    expect(days[2].cells[0]).toMatchObject({ state: 'oui', showerMaxMm: 0 })
   })
   it('trajet : le risque d\'averses de l\'arrivée compte aussi', () => {
     const dry = slotsWith([], -60, week)
+    const damp = slotsWith([[24 * 60 + 60, 0.09], [24 * 60 + 75, 0.09]], -60, week)
     const proba = [{ start: T8 + 24 * HOUR_MS, end: T8 + 27 * HOUR_MS, pct: 80 }]
-    const days = outlookDays(tripOf({ dest: true, slots: [dry, dry] }), [[], proba], 20, NOW)
-    expect(days[0].cells[0]).toMatchObject({ state: 'oui', shower: true })
+    const days = outlookDays(tripOf({ dest: true, slots: [dry, damp] }), [[], proba], 20, NOW)
+    expect(days[0].cells[0]).toMatchObject({ state: 'oui', showerMaxMm: 1 })
+  })
+  it('risque d\'averses sans cumul prévu : la case reste OUI', () => {
+    const dry = slotsWith([], -60, week)
+    const proba = [{ start: T8 + 24 * HOUR_MS, end: T8 + 27 * HOUR_MS, pct: 80 }]
+    const days = outlookDays(tripOf({ dest: true, slots: [dry, dry] }), [proba, proba], 20, NOW)
+    expect(days[0].cells[0]).toMatchObject({ state: 'oui', showerMaxMm: 0 })
+  })
+  it('case hachurée : il faut le risque ET de l\'eau dans la même tranche de risque', () => {
+    const tranche = (startH: number, hours: number, cumul: number): Slot => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, mm: cumul / (hours * 4) })
+    const span = (startH: number, hours: number, pct: number) => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, pct })
+    const rain = [
+      ...slotsWith([[24 * 60 + 150, 0.09], [34 * 60 + 30, 0.09]], -60, 47 * 60),
+      tranche(47, 6, 0.1), tranche(53, 6, 0.1), tranche(59, 12, 0), tranche(71, 6, 0.1), tranche(77, 6, 0), tranche(83, 60, 0),
+    ]
+    const proba = [span(23, 3, 80), span(26, 3, 10), span(32, 3, 30), span(47, 6, 60), span(53, 6, 50), span(71, 6, 70)]
+    const at = (minutes: number[]) => outlookDays(tripOf({ slots: [rain, slotsWith()] }), [proba, null], 15, NOW, minutes)
+      .map((d) => d.cells.map((c) => [c.state, c.showerMaxMm]))
+    const days = at([8 * 60, 18 * 60])
+    expect(days[0]).toEqual([['oui', 0], ['oui', 0]])
+    expect(days[1]).toEqual([['oui', 1], ['oui', 0]])
+    expect(days[2][0]).toEqual(['oui', 1])
+    expect(at([10 * 60 + 30, 18 * 60])[2][0]).toEqual(['oui', 1])
+  })
+  it('trajet qui déborde sur la tranche suivante : la pire des deux compte', () => {
+    const tranche = (startH: number, hours: number, cumul: number): Slot => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, mm: cumul / (hours * 4) })
+    const rain = [...slotsWith([], -60, 47 * 60), tranche(47, 12, 0), tranche(59, 6, 8), tranche(65, 60, 0)]
+    const cell = (tripMin: number) => outlookDays(tripOf({ slots: [rain, slotsWith()] }), [[], null], tripMin, NOW, [8 * 60, 18 * 60 + 30])[1].cells[1].state
+    expect(cell(15)).toBe('oui')
+    expect(cell(45)).toBe('pluie')
+  })
+  it('heures au choix : la case suit l\'heure réglée', () => {
+    const rain = slotsWith([[24 * 60 - 30, 1]], -60, week)
+    const t = tripOf({ slots: [rain, slotsWith()] })
+    expect(outlookDays(t, [[], null], 15, NOW)[0].cells.map((c) => c.state)).toEqual(['oui', 'oui'])
+    const days = outlookDays(t, [[], null], 15, NOW, [7 * 60 + 30, 17 * 60])
+    expect(days[0].cells.map((c) => c.time)).toEqual([T8 + 23.5 * HOUR_MS, T8 + 33 * HOUR_MS])
+    expect(days[0].cells.map((c) => c.state)).toEqual(['pluie', 'oui'])
+    expect(outlookMinutesOf([450, 1020])).toEqual([450, 1020])
+    expect(outlookMinutesOf([455, 600])).toEqual([480, 1080])
+    expect(outlookMinutesOf('x')).toEqual([480, 1080])
+    expect(fmtClockMin(450)).toBe('7h30')
+    expect(fmtClockMin(1020)).toBe('17h')
   })
   it('s\'arrête au dernier jour couvert par la prévision', () => {
     expect(outlookDays(tripOf(), [[], null], 15, NOW)).toHaveLength(1)

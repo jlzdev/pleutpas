@@ -42,7 +42,7 @@ const cells = computed<RibbonCell[]>(() => {
         ? { kind: 'sure', style: { background: color } }
         : { kind: 'incertain', style: { backgroundColor: DRY_CELL, backgroundImage: hatch(color) } }
     }
-    if (c.pct >= SHOWER_PCT && !wetTranches.has(c.probaStart)) {
+    if (c.pct >= SHOWER_PCT && c.showerKnown && !wetTranches.has(c.probaStart)) {
       return { kind: 'averse', style: { backgroundColor: DRY_CELL, backgroundImage: hatch('var(--color-legere)') } }
     }
     return { kind: 'sec', style: { backgroundColor: DRY_CELL } }
@@ -117,11 +117,14 @@ const note = computed(() => {
   const endMs = cs[cs.length - 1].start + HOUR_MS
   const wetIdx = cs.findIndex(c => c.wetAt !== null)
   if (wetIdx < 0) {
-    const run = showerRuns.value[0]
-    if (run) {
-      if (run.start === 0 && run.end === cs.length) return 'Averses possibles sur toute la période, sans cumul notable.'
-      const endRun = run.end < cs.length ? cs[run.end].start : endMs
-      return 'Averses possibles entre ' + fmtDayHM(cs[run.start].start, nowTick.value) + ' et ' + fmtDayHM(endRun, nowTick.value) + ', sans cumul notable.'
+    const runs = showerRuns.value
+    if (runs.length) {
+      const from = runs[0].start
+      const to = runs[runs.length - 1].end
+      if (runs.length === 1 && from === 0 && to === cs.length) return 'Averses possibles sur toute la période, sans cumul notable.'
+      const endRun = to < cs.length ? cs[to].start : endMs
+      return 'Averses possibles ' + (runs.length > 1 ? 'par moments ' : '') + 'entre ' + fmtDayHM(cs[from].start, nowTick.value)
+        + ' et ' + fmtDayHM(endRun, nowTick.value) + ', sans cumul notable.'
     }
     const next = forecast.value ? nextWetSlotMs(forecast.value.rain, endMs, frameMs.value + 48 * HOUR_MS) : -1
     return 'Pas de pluie prévue d\'ici ' + fmtDayHM(endMs, nowTick.value)
