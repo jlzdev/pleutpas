@@ -2,6 +2,8 @@
 
 @theme {
   --breakpoint-desk: 900px;
+  --radius-card: 6px;
+  --radius-ctl: 4px;
   --color-night: #0e1420;
   --color-panel: #18212f;
   --color-panel2: #1f2a3b;
@@ -16,7 +18,7 @@
   --color-tresfort: #ff5c47;
   --color-grele: #ffd23f;
   --color-warn: #fcd34d;
-  --color-accent: #4aa8ff;
+  --color-accent: #8fb4ff;
   --color-on-accent: #0e1420;
   --color-field: #1f2a3b;
   --color-field-line: #667a99;
@@ -31,7 +33,7 @@
   --color-dim: #3f4e63;
   --color-ink: #101826;
   --color-warn: #a64b08;
-  --color-accent: #1d6ef2;
+  --color-accent: #24407f;
   --color-on-accent: #ffffff;
   --color-field: #ffffff;
   --color-field-line: #74839a;
@@ -45,7 +47,7 @@
   --color-dim: #3f4e63;
   --color-ink: #101826;
   --color-warn: #a64b08;
-  --color-accent: #1d6ef2;
+  --color-accent: #24407f;
   --color-on-accent: #ffffff;
   --color-field: #ffffff;
   --color-field-line: #74839a;
@@ -58,31 +60,34 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-panel p-3.5;
+    @apply rounded-card border border-line bg-panel p-3.5;
   }
   .hdr {
     @apply mb-2.5 text-[13px] font-semibold uppercase tracking-wider text-dim desk:text-sm;
   }
   .iconbtn {
-    @apply inline-flex h-[42px] w-[42px] flex-none cursor-pointer items-center justify-center rounded-[10px] border border-line bg-panel text-xl leading-none text-ink active:bg-panel2 disabled:cursor-default disabled:opacity-40;
+    @apply inline-flex h-[42px] w-[42px] flex-none cursor-pointer items-center justify-center rounded-ctl border border-line bg-panel text-xl leading-none text-ink active:bg-panel2 disabled:cursor-default disabled:opacity-40;
+  }
+  .iconbtn-sm {
+    @apply h-9 w-9 text-lg;
   }
   .pickbtn {
-    @apply h-[42px] min-w-0 cursor-pointer rounded-[10px] border border-line bg-panel2 px-2 text-sm font-semibold text-ink active:bg-line disabled:cursor-default disabled:opacity-50;
+    @apply h-[42px] min-w-0 cursor-pointer rounded-ctl border border-line bg-panel2 px-2 text-sm font-semibold text-ink active:bg-line disabled:cursor-default disabled:opacity-50;
   }
   .pickbtn-dim {
     @apply bg-panel font-normal text-dim active:bg-panel2;
   }
   .v-oui {
-    background: linear-gradient(160deg, #12873d, #0c6b2f);
+    background-color: #0f7a36;
   }
   .v-bof {
-    background: linear-gradient(160deg, #0d8278, #095852);
+    background-color: #0b6f67;
   }
   .v-pluie {
-    background: linear-gradient(160deg, #156bf4, #1e40af);
+    background-color: #1a57d6;
   }
   .v-inconnu {
-    background: linear-gradient(160deg, #475569, #334155);
+    background-color: #3d4a5d;
   }
 }
 
@@ -90,7 +95,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1d6ef2;
+  color: #24407f;
 }
 .leaflet-bar a.map-ctl svg {
   width: 16px;
@@ -109,7 +114,7 @@ body {
 .leaflet-bar a.pick-place[aria-pressed="true"],
 .leaflet-bar a.pick-place[aria-pressed="true"]:hover,
 .leaflet-bar a.pick-place[aria-pressed="true"]:focus {
-  background-color: #1d6ef2;
+  background-color: #24407f;
   color: #fff;
 }
 

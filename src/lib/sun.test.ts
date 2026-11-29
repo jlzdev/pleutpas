@@ -33,6 +33,6 @@ describe('soleil', () => {
     const afternoon = Date.UTC(2026, 10, 20, 15, 30)
     expect(sunNote(BESANCON, afternoon, 15, now)?.text).toMatch(/^Nuit à 1[67]h\d\d\.$/)
     expect(sunNote(BESANCON, Date.UTC(2026, 10, 20, 11, 0), 15, now)).toBeNull()
-    expect(sunNote(BESANCON, Date.UTC(2026, 10, 21, 6, 0), 15, now)?.text).toMatch(/^Jour demain à 7h/)
+    expect(sunNote(BESANCON, Date.UTC(2026, 10, 21, 6, 0), 15, now)?.text).toMatch(/^Jour à 7h/)
   })
 })

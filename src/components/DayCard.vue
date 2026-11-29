@@ -148,7 +148,7 @@ const note = computed(() => {
         <span v-for="l in labels" :key="l.text + l.style.left + l.style.right" class="absolute bottom-1 whitespace-nowrap text-[12px] leading-[14px] text-dim" :style="l.style">{{ l.text }}</span>
       </div>
       <div
-        class="flex gap-px overflow-hidden rounded-md" :class="dry ? 'h-2' : 'h-7 desk:h-9'"
+        class="flex gap-px overflow-hidden rounded-ctl" :class="dry ? 'h-2' : 'h-7 desk:h-9'"
         role="img" :aria-label="note"
       >
         <div v-for="(c, i) in cells" :key="i" class="flex-1" :style="c.style"></div>
@@ -163,7 +163,7 @@ const note = computed(() => {
       </div>
     </template>
     <template v-else>
-      <div class="flex h-7 gap-px overflow-hidden rounded-md desk:h-9" aria-hidden="true">
+      <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" aria-hidden="true">
         <div v-for="i in 24" :key="i" class="flex-1" :style="{ backgroundColor: DRY_CELL }"></div>
       </div>
       <div class="mt-1 h-4"></div>

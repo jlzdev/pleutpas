@@ -93,7 +93,7 @@ const note = computed(() => {
     <h2 class="hdr">{{ title }}</h2>
     <template v-if="shown.length">
       <div class="mb-1 text-[11px] text-dim">{{ tripMode ? 'Chaque case = un départ à cette heure, couleur = la pluie la plus forte sur le trajet' : 'Chaque case = 5 min, couleur = intensité de la pluie' }}</div>
-      <div class="flex h-7 gap-px overflow-hidden rounded-md desk:h-9" role="img" :aria-label="note">
+      <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" role="img" :aria-label="note">
         <span
           v-for="(c, i) in shown" :key="i" :title="c.title"
           class="flex-1" :style="{ background: c.color ?? 'var(--color-line)' }"
@@ -109,7 +109,7 @@ const note = computed(() => {
           <span class="absolute top-1.5 -translate-x-1/2 text-[10px] font-bold text-ink desk:text-xs" :style="{ left: m.left }">{{ m.label }}</span>
         </template>
       </div>
-      <div class="mt-3.5 flex overflow-hidden rounded-md text-center text-[10px] font-semibold leading-tight text-[#06121f] desk:text-xs">
+      <div class="mt-3.5 flex overflow-hidden rounded-ctl text-center text-[10px] font-semibold leading-tight text-[#06121f] desk:text-xs">
         <span class="flex flex-1 items-center justify-center bg-traces py-0.5">Traces</span>
         <span class="flex flex-1 items-center justify-center bg-bruine py-0.5">Bruine</span>
         <span class="flex flex-1 items-center justify-center bg-legere py-0.5">Légère</span>

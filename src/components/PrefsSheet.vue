@@ -106,7 +106,7 @@ function addReminder(): void {
           <button v-if="saved.length > 1" type="button" class="iconbtn text-accent" :class="i === 0 ? 'invisible' : ''" :aria-label="'Monter ' + s.name" :title="'Monter ' + s.name" @click="moveUp(i)">
             <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>
           </button>
-          <button type="button" class="min-w-0 flex-1 cursor-pointer rounded-[10px] px-1 py-1 text-left active:bg-panel2" :aria-expanded="editing === i" :aria-label="'Modifier ' + s.name" @click="startEdit(editing === i ? null : i)">
+          <button type="button" class="min-w-0 flex-1 cursor-pointer rounded-ctl px-1 py-1 text-left active:bg-panel2" :aria-expanded="editing === i" :aria-label="'Modifier ' + s.name" @click="startEdit(editing === i ? null : i)">
             <span class="block truncate font-semibold">{{ s.name }}</span>
             <span class="block truncate text-[13px] text-dim">{{ routeLabel(s.place, s.dest) }}, {{ fmtMinutes(s.tripMin) }}</span>
           </button>
@@ -114,12 +114,12 @@ function addReminder(): void {
             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8zM12 5l3 3"/></svg>
           </button>
         </div>
-        <div v-if="editing === i" class="mb-2 mt-1.5 flex flex-col gap-3 rounded-xl border border-accent bg-panel2 p-3">
+        <div v-if="editing === i" class="mb-2 mt-1.5 flex flex-col gap-3 rounded-card border border-accent bg-panel2 p-3">
           <div>
             <label class="mb-1.5 block text-[13px] text-dim" :for="'favName' + i">Nom</label>
             <input
               :id="'favName' + i" ref="nameInput" type="text" maxlength="30" :value="s.name" autocomplete="off"
-              class="w-full rounded-[10px] border border-field-line bg-field px-3 py-2.5 text-[15px] font-semibold text-ink"
+              class="w-full rounded-ctl border border-field-line bg-field px-3 py-2.5 text-[15px] font-semibold text-ink"
               @change="onName(i, $event)" @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
             >
           </div>
@@ -163,10 +163,10 @@ function addReminder(): void {
     <h3 class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/></svg>Rappel dans l'agenda *</h3>
     <div class="flex items-center gap-2">
       <span class="flex-none text-sm text-dim">Départ à</span>
-      <select class="h-[42px] min-w-0 flex-1 rounded-[10px] border border-field-line bg-field px-2 text-[15px] font-semibold text-ink" aria-label="Heure de départ habituelle" :value="reminderHM[0]" @change="onReminder($event, 0)">
+      <select class="h-[42px] min-w-0 flex-1 rounded-ctl border border-field-line bg-field px-2 text-[15px] font-semibold text-ink" aria-label="Heure de départ habituelle" :value="reminderHM[0]" @change="onReminder($event, 0)">
         <option v-for="h in 24" :key="h" :value="h - 1">{{ h - 1 }} h</option>
       </select>
-      <select class="h-[42px] min-w-0 flex-1 rounded-[10px] border border-field-line bg-field px-2 text-[15px] font-semibold text-ink" aria-label="Minutes de départ habituelles" :value="reminderHM[1]" @change="onReminder($event, 1)">
+      <select class="h-[42px] min-w-0 flex-1 rounded-ctl border border-field-line bg-field px-2 text-[15px] font-semibold text-ink" aria-label="Minutes de départ habituelles" :value="reminderHM[1]" @change="onReminder($event, 1)">
         <option v-for="m in 12" :key="m" :value="(m - 1) * 5">{{ String((m - 1) * 5).padStart(2, '0') }}</option>
       </select>
       <button type="button" class="pickbtn flex-none !border-accent/60 px-3" @click="addReminder">Ajouter</button>

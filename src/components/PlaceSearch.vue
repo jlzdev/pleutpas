@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
   <div class="flex gap-2">
     <div v-if="showsValue" class="relative min-w-0 flex-1">
       <button
-        type="button" class="w-full cursor-text truncate rounded-[10px] border border-field-line bg-field py-2.5 pl-3 pr-11 text-left text-[15px] font-semibold text-ink"
+        type="button" class="w-full cursor-text truncate rounded-ctl border border-field-line bg-field py-2.5 pl-3 pr-11 text-left text-[15px] font-semibold text-ink"
         :aria-label="(label ? label + ' : ' : '') + current + ', toucher pour changer'" @click="startEdit(true)"
       >{{ current }}</button>
       <button
@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
     <div v-else class="relative min-w-0 flex-1">
       <input
         :id="id" ref="inputEl" v-model="query" type="search" :placeholder="placeholder ?? 'Ville, ou rue et ville...'" :aria-label="label" autocomplete="off"
-        class="w-full rounded-[10px] border border-field-line bg-field py-2.5 pl-3 text-[15px] text-ink placeholder:text-dim"
+        class="w-full rounded-ctl border border-field-line bg-field py-2.5 pl-3 text-[15px] text-ink placeholder:text-dim"
         :class="query ? 'pr-16' : 'pr-3'"
         @keydown.enter.prevent="onEnter" @keydown.escape="onEscape" @focus="focused = true" @blur="onBlur"
       >
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
   <div v-if="results.length || message || (locate && focused)" class="mt-2 flex flex-col gap-1.5">
     <button
       v-if="locate && focused && !results.length" type="button"
-      class="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-line bg-panel2 px-3 py-2.5 text-left text-sm active:bg-line"
+      class="flex cursor-pointer items-center gap-2.5 rounded-ctl border border-line bg-panel2 px-3 py-2.5 text-left text-sm active:bg-line"
       :aria-busy="locating" @mousedown.prevent @click="onLocate"
     >
       <span v-if="locating" class="block h-4 w-4 flex-none animate-spin rounded-full border-2 border-line border-t-ink"></span>
@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
     </button>
     <button
       v-for="r in results" :key="r.kind + r.lat + '/' + r.lon"
-      class="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-line bg-panel2 px-3 py-2.5 text-left text-sm active:bg-line"
+      class="flex cursor-pointer items-center gap-2.5 rounded-ctl border border-line bg-panel2 px-3 py-2.5 text-left text-sm active:bg-line"
       @mousedown.prevent @click="pick(r)"
     >
       <svg v-if="r.kind === 'town'" class="h-4 w-4 flex-none text-dim" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 14V7l3-2 3 2v7H1zm8 0V3l6-2v13H9zm2-9h2V4h-2v1zm0 3h2V7h-2v1zm0 3h2v-1h-2v1zM3 9h1V8H3v1zm2 0h1V8H5v1zm-2 3h1v-1H3v1zm2 0h1v-1H5v1z"/></svg>

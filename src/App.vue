@@ -19,7 +19,7 @@ const RadarCard = defineAsyncComponent({
   loadingComponent: {
     render: () => h('section', { class: 'card' }, [
       h('h2', { class: 'hdr' }, 'Radar de précipitation'),
-      h('div', { class: 'h-[340px] rounded-xl bg-night desk:h-[520px]' }),
+      h('div', { class: 'h-[340px] rounded-card bg-night desk:h-[520px]' }),
       h('div', { class: 'mt-2.5 h-[42px]' }),
       h('div', { class: 'mt-2 h-8 text-xs text-dim' }, 'Chargement de la carte...'),
     ]),
@@ -56,25 +56,25 @@ const updatedText = computed(() => fetchedAt.value === null
 </script>
 
 <template>
-  <header class="mx-auto flex max-w-[640px] items-center gap-2 px-3.5 pb-1 pt-3 desk:max-w-[860px] desk:pt-4">
+  <header class="mx-auto flex max-w-[640px] items-center gap-2 px-3.5 pb-0.5 pt-2.5 desk:max-w-[860px] desk:pt-3.5">
     <h1 class="min-w-0 flex-1 text-xl font-bold">
       Je peux rouler ?
       <small v-if="!place" class="block truncate text-sm font-semibold text-ink">Choisis ton lieu</small>
     </h1>
     <template v-if="place">
-      <button v-if="dest" class="iconbtn" aria-label="Inverser le sens du trajet" title="Inverser le sens du trajet" @click="swapPlaces">⇄&#xFE0E;</button>
-      <button class="iconbtn" aria-label="Préférences" title="Préférences" @click="openPrefs()">⚙&#xFE0E;</button>
-      <button class="iconbtn hidden desk:inline-block" aria-label="Actualiser" @click="refresh(true)">
+      <button v-if="dest" class="iconbtn iconbtn-sm" aria-label="Inverser le sens du trajet" title="Inverser le sens du trajet" @click="swapPlaces">⇄&#xFE0E;</button>
+      <button class="iconbtn iconbtn-sm" aria-label="Préférences" title="Préférences" @click="openPrefs()">⚙&#xFE0E;</button>
+      <button class="iconbtn iconbtn-sm hidden desk:inline-flex" aria-label="Actualiser" @click="refresh(true)">
         <span class="inline-block" :class="{ 'animate-spin': refreshing }">⟳</span>
       </button>
     </template>
   </header>
-  <main class="mx-auto flex max-w-[640px] flex-col gap-3.5 px-3.5 pb-6 pt-2.5 desk:max-w-[860px]">
+  <main class="mx-auto flex max-w-[640px] flex-col gap-2 px-3.5 pb-6 pt-1.5 desk:max-w-[860px]">
     <PlaceBar v-if="place" :place="place" @pick="pickerOpen = true" @prefs="openPrefs" />
     <nav v-if="place && saved.length" aria-label="Favoris" class="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
       <button
         v-for="(s, i) in saved" :key="s.name + i" type="button"
-        class="flex-none cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold"
+        class="flex-none cursor-pointer whitespace-nowrap rounded-ctl border px-3 py-1.5 text-sm font-semibold"
         :class="i === savedIndex ? 'border-accent bg-panel2 text-ink' : 'border-line bg-panel text-dim active:bg-panel2'"
         :aria-pressed="i === savedIndex" @click="applySaved(i)"
       >{{ s.name }}</button>

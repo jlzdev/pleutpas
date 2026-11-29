@@ -6,6 +6,23 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.16.0] - 2026-11-29
+
+### Améliorations
+
+- Apparence : angles moins arrondis partout. Cartes, verdict, fiches et bandeaux à 6 px (16 px avant), boutons, champs, puces et bandes de la frise à 4 px (10 px ou pastilles avant). Les deux rayons sont des jetons de `src/style.css` (`--radius-card`, `--radius-ctl`).
+- Couleur d'accent : le bleu vif (#1d6ef2 en clair, #4aa8ff en sombre) laisse la place à un bleu nuit (#24407f en clair, #8fb4ff en sombre) sur les boutons, les icônes, les sélections et les repères de la carte (départ, arrivée, trait du trajet, épingle). Le bleu vif reste la couleur de la pluie.
+- Haut de l'écran plus compact : le sélecteur de lieu, l'étoile et les boutons de l'en-tête (préférences, inversion, actualiser) font 36 px (46 et 42 px avant), l'étoile a la taille du bouton des préférences et s'aligne dessous. L'espace entre les sections passe de 14 à 8 px.
+- Verdict : fond en couleur unie, sans dégradé (vert #0f7a36, bleu-vert #0b6f67, bleu #1a57d6, gris #3d4a5d). Le texte blanc y a un contraste de 5,4 à 9,0.
+- Verdict : l'heure de départ et la durée du trajet ne sont plus deux pastilles à bordure. Retour à une ligne de texte, "Départ maintenant · trajet de 15 min", chaque partie restant un bouton (chevron) qui ouvre sa fiche. La croix "revenir à maintenant" suit l'heure choisie.
+- Verdict : le cartouche OUI n'a plus de vide au-dessus et en dessous du texte. Sa hauteur réservée descend à celle d'un OUI simple (124 px sur mobile, 150 px sur grand écran, contre 180 et 192).
+- Verdict : de nuit, la note dit "Jour à 7h50." sans "demain", il s'agit toujours du prochain lever du jour.
+- Partage du site : nouvelle image d'aperçu des liens. Une vraie carte de la pluie (image radar Météo-France du 29 novembre 2026 sur le sud-ouest, fond OpenStreetMap) et un bandeau "pleutpas.fr", à la place du visuel aux trois verdicts. Fichier `og.jpg` (195 Ko), source `scripts/og-image.html` et `scripts/og-rain.png`.
+
+### Corrections
+
+- Verdict : sur petit écran, "prochain départ au sec : 15h25" ne se coupe plus juste avant les deux-points.
+
 ## [1.15.1] - 2026-11-27
 
 ### Améliorations

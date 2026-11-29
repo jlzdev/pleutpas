@@ -43,7 +43,7 @@ const favName = computed(() => (savedIndex.value >= 0 ? saved.value[savedIndex.v
     <div class="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Durées courantes, en minutes">
       <button
         v-for="q in QUICK" :key="q" type="button"
-        class="h-11 min-w-[3.25rem] cursor-pointer rounded-full border px-3 text-sm font-semibold"
+        class="h-11 min-w-[3.25rem] cursor-pointer rounded-ctl border px-3 text-sm font-semibold"
         :class="q === tripMin ? 'border-accent bg-panel2 text-ink' : 'border-line bg-panel text-dim active:bg-panel2'"
         :aria-pressed="q === tripMin" @click="setTripMinByUser(q)"
       >{{ q }}</button>

@@ -142,7 +142,7 @@ const shownRecents = computed(() => recents.value.filter((r) => !samePlace(r, pl
         <template v-for="f in FIELDS" :key="f.key">
           <div
             v-if="editing && target === f.key"
-            class="flex min-h-[46px] items-center gap-2.5 rounded-[10px] border border-accent bg-field pl-3 outline-2 outline-accent/30"
+            class="flex min-h-[46px] items-center gap-2.5 rounded-ctl border border-accent bg-field pl-3 outline-2 outline-accent/30"
           >
             <svg v-if="f.key === 'place'" class="h-5 w-5 flex-none text-dim" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="5"/></svg>
             <svg v-else class="h-5 w-5 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 18s6-5.6 6-10a6 6 0 0 0-12 0c0 4.4 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>
@@ -156,7 +156,7 @@ const shownRecents = computed(() => recents.value.filter((r) => !samePlace(r, pl
               <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
             </button>
           </div>
-          <div v-else class="flex min-h-[46px] items-center rounded-[10px] border bg-field" :class="target === f.key ? 'border-accent' : 'border-field-line'">
+          <div v-else class="flex min-h-[46px] items-center rounded-ctl border bg-field" :class="target === f.key ? 'border-accent' : 'border-field-line'">
             <button
               type="button" class="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-3 pr-2 text-left text-[15px]"
               :aria-label="f.label + ' : ' + (valueOf(f.key)?.name ?? 'aucune') + ', toucher pour changer'" @click="activate(f.key)"

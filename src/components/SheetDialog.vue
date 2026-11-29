@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="dlg" :aria-label="title"
-    class="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] overflow-hidden rounded-t-[20px] border border-b-0 border-line bg-panel p-0 text-left text-base font-normal leading-normal text-ink backdrop:bg-black/60"
+    class="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] overflow-hidden rounded-t-card border border-b-0 border-line bg-panel p-0 text-left text-base font-normal leading-normal text-ink backdrop:bg-black/60"
     @cancel="onCancel" @pointerdown="onPress" @click="onBackdrop"
   >
     <div class="flex max-h-[calc(100dvh-2.5rem)] flex-col" :class="full ? 'h-[calc(100dvh-2.5rem)]' : ''">
@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
         <slot v-if="open" />
       </div>
       <div class="flex-none border-t border-line px-3.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-        <button type="button" class="h-[46px] w-full cursor-pointer rounded-[10px] bg-accent text-[15px] font-semibold text-on-accent active:opacity-80" @click="emit('close')">C'est bon</button>
+        <button type="button" class="h-[46px] w-full cursor-pointer rounded-ctl bg-accent text-[15px] font-semibold text-on-accent active:opacity-80" @click="emit('close')">C'est bon</button>
       </div>
     </div>
   </dialog>

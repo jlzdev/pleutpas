@@ -71,7 +71,7 @@ const canAdd = computed(() => departAt.value === null || departAt.value + STEP_5
       <div class="grid grid-cols-6 gap-1.5" role="group" :aria-label="'Heure de départ, ' + d.label.toLowerCase()">
         <button
           v-for="x in d.hours" :key="x.h" type="button"
-          class="h-10 cursor-pointer rounded-[10px] border text-sm font-semibold"
+          class="h-10 cursor-pointer rounded-ctl border text-sm font-semibold"
           :class="x.ms === departAt ? 'border-accent bg-panel2 text-ink' : 'border-line bg-panel text-dim active:bg-panel2'"
           :aria-pressed="x.ms === departAt" @click="setDepartAt(x.ms)"
         >{{ x.h }}h</button>
@@ -81,7 +81,7 @@ const canAdd = computed(() => departAt.value === null || departAt.value + STEP_5
     <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Minutes">
       <button
         v-for="m in MINUTES" :key="m" type="button"
-        class="h-10 cursor-pointer rounded-[10px] border text-sm font-semibold"
+        class="h-10 cursor-pointer rounded-ctl border text-sm font-semibold"
         :class="m === minute ? 'border-accent bg-panel2 text-ink' : 'border-line bg-panel text-dim active:bg-panel2'"
         :aria-pressed="m === minute" @click="pickMinute(m)"
       >{{ pad(m) }}</button>

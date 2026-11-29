@@ -30,6 +30,7 @@ let meMarker: L.CircleMarker | null = null
 const mapMsg = ref('')
 let msgTimer = 0
 const MSG_MS = 6000
+const PIN_COLOR = '#24407f'
 const PIN_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="M10 18.5c-3.3-4-5.5-7.1-5.5-10a5.5 5.5 0 0 1 11 0c0 2.9-2.2 6-5.5 10z"/><circle cx="10" cy="8.5" r="2"/></svg>'
 const LOCATE_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
@@ -324,7 +325,7 @@ function arrowIcon(heading: number): L.DivIcon {
     iconSize: [18, 18],
     iconAnchor: [9, 9],
     html: '<svg viewBox="0 0 18 18" width="18" height="18" style="transform: rotate(' + Math.round(heading) + 'deg)" aria-hidden="true">'
-      + '<path d="M9 1.5 L16 16 L9 12 L2 16 Z" fill="#1d6ef2" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+      + '<path d="M9 1.5 L16 16 L9 12 L2 16 Z" fill="' + PIN_COLOR + '" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   })
 }
 
@@ -348,12 +349,12 @@ onMounted(() => {
   })
   layer = rainLayer(FRANCE_BOUNDS, { opacity: 0.85, zIndex: 5 }).addTo(map)
   marker = L.circleMarker(here, {
-    radius: 7, color: '#fff', weight: 2, fillColor: '#1d6ef2', fillOpacity: 1,
+    radius: 7, color: '#fff', weight: 2, fillColor: PIN_COLOR, fillOpacity: 1,
   }).addTo(map)
   destMarker = L.circleMarker([0, 0], {
-    radius: 7, color: '#1d6ef2', weight: 3, fillColor: '#fff', fillOpacity: 1,
+    radius: 7, color: PIN_COLOR, weight: 3, fillColor: '#fff', fillOpacity: 1,
   })
-  line = L.polyline([], { color: '#1d6ef2', weight: 3, dashArray: '6 6', opacity: 0.9 })
+  line = L.polyline([], { color: PIN_COLOR, weight: 3, dashArray: '6 6', opacity: 0.9 })
   arrows = ARROW_AT.map(() => L.marker([0, 0], { icon: arrowIcon(0), interactive: false, keyboard: false, zIndexOffset: 500 }))
   recenter()
   window.addEventListener('resize', onResize)
@@ -381,16 +382,16 @@ onBeforeUnmount(() => {
   <section class="card">
     <h2 class="hdr">Radar de précipitation</h2>
     <div class="relative">
-      <div ref="mapEl" class="radar-map h-[340px] rounded-xl bg-night desk:h-[520px]"></div>
+      <div ref="mapEl" class="radar-map h-[340px] rounded-card bg-night desk:h-[520px]"></div>
       <div
         v-if="current"
-        class="pointer-events-none absolute left-2 top-2 z-[1000] rounded-lg px-2.5 py-1 text-xs font-bold transition-colors"
+        class="pointer-events-none absolute left-2 top-2 z-[1000] rounded-ctl px-2.5 py-1 text-xs font-bold transition-colors"
         :class="current.type === 'fcst' ? 'bg-legere text-[#06121f]' : 'bg-night/80 text-ink'"
       >
         {{ current.type === 'fcst' ? 'Prévision' : 'Radar' }} {{ fmtHM(current.time * 1000) }}
       </div>
       <div v-if="picking" class="pointer-events-none absolute left-1/2 top-1/2 z-[1000] -translate-x-1/2 -translate-y-full" aria-hidden="true">
-        <svg class="h-10 w-10 overflow-visible drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]" viewBox="0 0 20 20" fill="#1d6ef2" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M10 20c-3.6-4.3-6-7.8-6-11.2a6 6 0 0 1 12 0C16 12.2 13.6 15.7 10 20z"/><circle cx="10" cy="8.6" r="2.2" fill="#fff" stroke="none"/></svg>
+        <svg class="h-10 w-10 overflow-visible drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]" viewBox="0 0 20 20" :fill="PIN_COLOR" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M10 20c-3.6-4.3-6-7.8-6-11.2a6 6 0 0 1 12 0C16 12.2 13.6 15.7 10 20z"/><circle cx="10" cy="8.6" r="2.2" fill="#fff" stroke="none"/></svg>
       </div>
     </div>
     <div v-if="mapMsg" class="mt-2 text-xs text-warn" role="alert">{{ mapMsg }}</div>

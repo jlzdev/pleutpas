@@ -2,39 +2,30 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="../node_modules/leaflet/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body {
-    background: radial-gradient(1100px 620px at 78% 8%, #1a2740 0%, #0e1420 62%);
-    color: #e8edf5;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 34px;
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0e1420; }
+  body { font-family: "URW Gothic", "Century Gothic", "Avant Garde", sans-serif; }
+  #map { width: 1200px; height: 484px; background: #0e1420; }
+  .credit {
+    position: absolute; right: 0; top: 462px; z-index: 1000;
+    padding: 3px 8px; font-size: 13px; color: #333; background: rgba(255, 255, 255, 0.8);
   }
-  .brand { display: flex; align-items: center; gap: 20px; }
-  .brand svg { width: 76px; height: 90px; display: block; }
-  .brand span { font-size: 46px; font-weight: 700; letter-spacing: -0.5px; color: #c3cee0; }
-  h1 { font-size: 112px; line-height: 1; font-weight: 800; letter-spacing: -3px; color: #fff; }
-  .states { display: flex; gap: 22px; }
-  .state {
-    width: 268px; height: 112px; border-radius: 22px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 52px; font-weight: 800; letter-spacing: -1px; color: #fff;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 146px;
+    display: flex; align-items: center; gap: 26px; padding: 0 44px;
+    background: #0e1420; color: #e8edf5; border-top: 1px solid #2a3648;
   }
-  .oui { background: linear-gradient(160deg, #12873d, #0c6b2f); }
-  .bof { background: linear-gradient(160deg, #0d8278, #095852); }
-  .pluie { background: linear-gradient(160deg, #156bf4, #1e40af); }
-  p { font-size: 34px; font-weight: 500; color: #aebbd0; }
-  p b { color: #fff; font-weight: 700; }
+  .bar svg { width: 80px; height: 94px; flex: none; }
+  .bar h1 { font-size: 60px; line-height: 1; font-weight: 700; color: #fff; }
+  .bar p { margin-top: 12px; font-size: 29px; line-height: 1; color: #aebbd0; }
 </style>
 </head>
 <body>
-  <div class="brand">
+  <div id="map"></div>
+  <div class="credit">© OpenStreetMap, Météo-France</div>
+  <div class="bar">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="112 92 288 340">
       <defs>
         <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
@@ -47,14 +38,19 @@
       <line x1="140" y1="372" x2="372" y2="140" stroke="#0e1420" stroke-width="60" stroke-linecap="round"/>
       <line x1="140" y1="372" x2="372" y2="140" stroke="#ff5c47" stroke-width="34" stroke-linecap="round"/>
     </svg>
-    <span>Pleut pas ?</span>
+    <div>
+      <h1>pleutpas.fr</h1>
+      <p>Je peux rouler ? La pluie en direct et la prévision, avant de partir.</p>
+    </div>
   </div>
-  <h1>Je peux rouler ?</h1>
-  <div class="states">
-    <div class="state oui">OUI</div>
-    <div class="state bof">BRUINE</div>
-    <div class="state pluie">PLUIE</div>
-  </div>
-  <p>Le verdict pluie avant de partir, sur <b>pleutpas.fr</b></p>
+  <script src="../node_modules/leaflet/dist/leaflet.js"></script>
+  <script>
+    const RAIN = { file: 'og-rain.png', bounds: [[40.99, -5.5], [51.5, 10.01]] }
+    const VIEW = { center: [44.9, 1.0], zoom: 7 }
+    const map = L.map('map', { zoomControl: false, attributionControl: false, zoomSnap: 0, fadeAnimation: false })
+    map.setView(VIEW.center, VIEW.zoom)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map)
+    L.imageOverlay(RAIN.file, RAIN.bounds, { opacity: 0.85 }).addTo(map)
+  </script>
 </body>
 </html>
