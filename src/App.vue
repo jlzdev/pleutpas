@@ -10,6 +10,7 @@ import ToastBar from './components/ToastBar.vue'
 import TimelineCard from './components/TimelineCard.vue'
 import UpdateBanner from './components/UpdateBanner.vue'
 import DayCard from './components/DayCard.vue'
+import OutlookCard from './components/OutlookCard.vue'
 import InstallBanner from './components/InstallBanner.vue'
 import WelcomeCard from './components/WelcomeCard.vue'
 
@@ -84,6 +85,7 @@ const updatedText = computed(() => fetchedAt.value === null
       <TimelineCard />
       <RadarCard :place="place" />
       <DayCard />
+      <OutlookCard />
       <div class="text-center text-xs" :class="updatedStale ? 'text-warn' : 'text-dim'">{{ updatedText }}</div>
     </template>
     <WelcomeCard v-else />
@@ -96,7 +98,7 @@ const updatedText = computed(() => fetchedAt.value === null
       <ul class="mt-2 list-disc pl-5">
         <li>La pluie de la dernière heure au radar, puis la prévision minute par minute (Météo-France pluie dans l'heure, PIAF et AROME), puis la prévision Météo-France heure par heure (Open-Meteo hors de France).</li>
         <li>À titre d'information sous le verdict : orage, neige, risque de verglas ou brouillard annoncés par Météo-France pour les deux prochaines heures, et heure du lever du jour ou de la tombée de la nuit.</li>
-        <li>Les deux prochaines heures en cases de cinq minutes, puis la suite de la journée heure par heure, à partir de maintenant ou de l'heure de départ choisie en touchant une case des deux prochaines heures, ou "Départ maintenant" au bas du verdict.</li>
+        <li>Les deux prochaines heures en cases de cinq minutes, puis la suite de la journée heure par heure, à partir de maintenant ou de l'heure de départ choisie en touchant une case des deux prochaines heures, ou "Départ maintenant" au bas du verdict. En bas de page, la tendance des quatre jours suivants pour un départ à 8h et à 18h (France seulement).</li>
         <li>Avec une arrivée, ajoutée en touchant le nom du lieu en haut de l'écran, la pluie est lue tout le long du trajet, en ligne droite, à l'heure où tu passes à chaque endroit (précision d'environ 2 km). La durée proposée dépend de ton mode de déplacement, à pied, à vélo ou en vélo électrique, à régler dans les préférences.</li>
         <li>France métropolitaine et pays voisins, choix de la ville, géolocalisation ou épingle posée sur la carte, lieux et trajets favoris rappelés d'un appui, installable comme une application sur le téléphone.</li>
       </ul>

@@ -6,6 +6,12 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.19.0] - 2026-11-29
+
+### Améliorations
+
+- Les prochains jours : nouvelle carte sous "La suite de la journée". Pour chacun des 4 jours suivants, la tendance d'un départ à 8h et à 18h : OUI, BRUINE ou PLUIE aux couleurs du verdict, ou une case hachurée quand c'est sec avec un risque d'averses ("0 à 2 mm" si Météo-France prévoit un cumul, "Averses ?" sinon). Pour demain, c'est le calcul du verdict. Au-delà, Météo-France donne la pluie par tranches de 3 puis 6 heures : la case est jugée sur le cumul de la tranche (moins de 0,3 mm sec, 3 mm ou plus pluie) et le risque d'averses n'est retenu qu'à partir de 60 % sur une tranche de 6 heures (40 % sur 3 heures). La carte se lit, elle ne se touche pas, et elle n'apparaît pas quand la prévision couvre moins de deux jours (hors de France).
+
 ## [1.18.1] - 2026-11-29
 
 ### Corrections

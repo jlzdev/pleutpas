@@ -786,6 +786,69 @@ export function dayCells(fc: PointForecast | null, nowMs: number): DayCell[] {
   return cells
 }
 
+export const OUTLOOK_DAYS = 4
+export const OUTLOOK_HOURS = [8, 18]
+const OUTLOOK_SHOWER_SPAN_MS = 3 * HOUR_MS
+const OUTLOOK_SHOWER_PCT = 40
+const OUTLOOK_SHOWER_PCT_LONG = 60
+const OUTLOOK_WET_CUMUL_MM = 0.3
+const OUTLOOK_RAIN_CUMUL_MM = 3
+const OUTLOOK_KNOWN_MM = 0.05
+
+export interface OutlookCell {
+  time: number
+  state: VerdictView['state']
+  shower: boolean
+  showerMaxMm: number
+}
+
+export interface OutlookDay {
+  time: number
+  cells: OutlookCell[]
+}
+
+function cumulMm(slots: Slot[], fromMs: number, toMs: number): number {
+  let mm = 0
+  for (const s of slots) {
+    const overlap = Math.min(s.end, toMs) - Math.max(s.start, fromMs)
+    if (overlap > 0) mm += (s.mm * overlap) / (INTENSITY_MIN * 60000)
+  }
+  return mm
+}
+
+// au-dela d'environ 36 h Meteo-France donne la pluie par tranches de 3 puis 6 h : l'intensite
+// d'un creneau y est une moyenne, on juge donc la tranche sur son cumul et non sur les seuils du verdict
+function outlookState(trip: Trip, ends: number[], time: number, tripMin: number): VerdictView['state'] {
+  const tranches = ends.map((e) => slotAt(trip.slots[e], time))
+  if (tranches.every((s) => s !== null && s.end - s.start > HOUR_MS)) {
+    const cumul = Math.max(...tranches.map((s) => cumulMm([s!], s!.start, s!.end)))
+    return cumul < OUTLOOK_WET_CUMUL_MM ? 'oui' : cumul < OUTLOOK_RAIN_CUMUL_MM ? 'bof' : 'pluie'
+  }
+  const w = maxMmWindow(trip, time, tripMin)
+  return !w ? 'inconnu' : w.mm < WET_MM ? 'oui' : w.mm < LIGHT_MAX_MM ? 'bof' : 'pluie'
+}
+
+export function outlookDays(trip: Trip, probas: (ProbaSpan[] | null)[], tripMin: number, nowMs: number): OutlookDay[] {
+  const today = clockParts(nowMs)
+  const ends = trip.hasDest ? [0, 1] : [0]
+  const days: OutlookDay[] = []
+  for (let d = 1; d <= OUTLOOK_DAYS; d++) {
+    const cells = OUTLOOK_HOURS.map((h): OutlookCell => {
+      const time = zonedTimeMs(today.year, today.month, today.day + d, h, 0)
+      const state = outlookState(trip, ends, time, tripMin)
+      const shower = state === 'oui' && ends.some((e) => {
+        const p = spanAt(probas[e] ?? [], time)
+        return !!p && p.pct >= (p.end - p.start > OUTLOOK_SHOWER_SPAN_MS ? OUTLOOK_SHOWER_PCT_LONG : OUTLOOK_SHOWER_PCT)
+      })
+      const cumul = Math.max(...ends.map((e) => cumulMm(trip.slots[e], time, time + OUTLOOK_SHOWER_SPAN_MS)))
+      return { time, state, shower, showerMaxMm: shower && cumul >= OUTLOOK_KNOWN_MM ? Math.max(1, Math.round(cumul)) : 0 }
+    })
+    if (cells.every((c) => c.state === 'inconnu')) break
+    days.push({ time: cells[0].time, cells })
+  }
+  return days
+}
+
 export function computeVerdict(
   trip: Trip,
   tripMin: number,

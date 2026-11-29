@@ -4,7 +4,7 @@ import {
   estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
-  weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS,
+  weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS, outlookDays,
   type FrameSample, type MfEntry, type MfForecast, type PointForecast, type Slot, type Trip,
 } from './meteo'
 
@@ -291,6 +291,49 @@ describe('suite de la journée', () => {
   it('coupe à la première heure incomplète', () => {
     expect(dayCells(pointForecast(slotsWith([], -60, 300)), NOW)).toHaveLength(3)
     expect(dayCells(null, NOW)).toEqual([])
+  })
+})
+
+describe('prochains jours', () => {
+  const week = 6 * 24 * 60
+  it('demain en créneaux fins : même calcul que le verdict', () => {
+    const traces: [number, number][] = Array.from({ length: 12 }, (_, i) => [4 * 24 * 60 + i * 15, 0.09])
+    const rain = slotsWith([[24 * 60, 1], [3 * 24 * 60 + 600, 0.3], ...traces], -60, week)
+    const proba = [{ start: T8 + 34 * HOUR_MS, end: T8 + 37 * HOUR_MS, pct: 50 }, { start: T8 + 96 * HOUR_MS, end: T8 + 99 * HOUR_MS, pct: 60 }]
+    const t = tripOf({ slots: [rain, slotsWith()] })
+    const days = outlookDays(t, [proba, null], 15, NOW)
+    expect(days).toHaveLength(4)
+    expect(days[0].cells.map((c) => c.time)).toEqual([T8 + 24 * HOUR_MS, T8 + 34 * HOUR_MS])
+    expect(days[0].cells.map((c) => c.state)).toEqual(['pluie', 'oui'])
+    expect(days[0].cells[1]).toMatchObject({ shower: true, showerMaxMm: 0 })
+    expect(days[1].cells.map((c) => [c.state, c.shower])).toEqual([['oui', false], ['oui', false]])
+    expect(days[2].cells.map((c) => c.state)).toEqual(['oui', 'bof'])
+    expect(computeVerdict(t, 15, NOW, NOW, days[2].cells[1].time).state).toBe('bof')
+    expect(days[3].cells[0]).toMatchObject({ state: 'oui', shower: true, showerMaxMm: 1 })
+  })
+  it('tranches de 3 et 6 h : jugées sur leur cumul, seuil de risque relevé sur 6 h', () => {
+    const tranche = (startH: number, hours: number, cumul: number): Slot => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, mm: cumul / (hours * 4) })
+    const rain = [tranche(-1, 24, 0), tranche(23, 3, 1), tranche(26, 6, 0), tranche(32, 3, 0.2), tranche(35, 13, 0), tranche(48, 6, 6), tranche(54, 6, 0), tranche(60, 60, 0)]
+    const proba = [
+      { start: T8 + 32 * HOUR_MS, end: T8 + 35 * HOUR_MS, pct: 40 },
+      { start: T8 + 54 * HOUR_MS, end: T8 + 60 * HOUR_MS, pct: 40 },
+      { start: T8 + 72 * HOUR_MS, end: T8 + 78 * HOUR_MS, pct: 70 },
+    ]
+    const days = outlookDays(tripOf({ slots: [rain, slotsWith()] }), [proba, null], 15, NOW)
+    expect(days[0].cells.map((c) => c.state)).toEqual(['bof', 'oui'])
+    expect(days[0].cells[1]).toMatchObject({ shower: true, showerMaxMm: 1 })
+    expect(days[1].cells.map((c) => [c.state, c.shower])).toEqual([['pluie', false], ['oui', false]])
+    expect(days[2].cells[0]).toMatchObject({ state: 'oui', shower: true, showerMaxMm: 0 })
+  })
+  it('trajet : le risque d\'averses de l\'arrivée compte aussi', () => {
+    const dry = slotsWith([], -60, week)
+    const proba = [{ start: T8 + 24 * HOUR_MS, end: T8 + 27 * HOUR_MS, pct: 80 }]
+    const days = outlookDays(tripOf({ dest: true, slots: [dry, dry] }), [[], proba], 20, NOW)
+    expect(days[0].cells[0]).toMatchObject({ state: 'oui', shower: true })
+  })
+  it('s\'arrête au dernier jour couvert par la prévision', () => {
+    expect(outlookDays(tripOf(), [[], null], 15, NOW)).toHaveLength(1)
+    expect(outlookDays(tripOf({ slots: [[], []] }), [[], null], 15, NOW)).toEqual([])
   })
 })
 
