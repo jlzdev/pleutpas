@@ -70,11 +70,13 @@ export interface InfoText {
   strong: boolean
 }
 
-export interface WinterInfo {
-  kind: 'neige' | 'verglacant' | 'risque'
+export interface WeatherNoteInfo {
+  kind: 'orage' | 'verglacant' | 'neige' | 'risque' | 'brouillard'
   time: number
   now: boolean
   pct: number
+  until?: number
+  dense?: boolean
 }
 
 export interface VerdictView {
@@ -370,12 +372,15 @@ export function fmtConditions(c: Conditions, headingDeg: number | null = null): 
 
 export const FREEZING_MIN_PCT = 30
 export const FREEZING_STRONG_PCT = 60
-const WINTER_RANK: Record<WinterInfo['kind'], number> = { risque: 1, neige: 2, verglacant: 3 }
+const NOTE_RANK: Record<WeatherNoteInfo['kind'], number> = { brouillard: 1, risque: 2, neige: 3, verglacant: 4, orage: 5 }
+const isFog = (h: MfHour): boolean => h.desc.toLowerCase().includes('brouillard')
 
-export function winterAt(fc: MfForecast, fromMs: number): WinterInfo | null {
+export function weatherNoteAt(fc: MfForecast, fromMs: number): WeatherNoteInfo | null {
   const endMs = timelineEndMs(fromMs)
   const hours = fc.hours.filter((h) => h.end > fromMs && h.start < endMs)
-  const info = (h: MfHour, kind: WinterInfo['kind']): WinterInfo => ({ kind, time: Math.max(h.start, fromMs), now: h.start <= fromMs, pct: 0 })
+  const info = (h: MfHour, kind: WeatherNoteInfo['kind']): WeatherNoteInfo => ({ kind, time: Math.max(h.start, fromMs), now: h.start <= fromMs, pct: 0 })
+  const storm = hours.find((h) => h.desc.toLowerCase().includes('orage'))
+  if (storm) return info(storm, 'orage')
   const ice = hours.find((h) => h.desc.toLowerCase().includes('vergla'))
   if (ice) return info(ice, 'verglacant')
   const snow = hours.find((h) => h.snowCm > 0 || h.desc.toLowerCase().includes('neige'))
@@ -385,35 +390,42 @@ export function winterAt(fc: MfForecast, fromMs: number): WinterInfo | null {
     if (hz.end > fromMs && hz.start < endMs && (!worst || hz.freezingPct > worst.freezingPct)) worst = hz
   }
   if (worst && worst.freezingPct >= FREEZING_MIN_PCT) return { kind: 'risque', time: worst.start, now: true, pct: worst.freezingPct }
-  return null
+  const fog = hours.find(isFog)
+  if (!fog) return null
+  let last = fc.hours.indexOf(fog)
+  while (last + 1 < fc.hours.length && isFog(fc.hours[last + 1]) && fc.hours[last + 1].start === fc.hours[last].end) last++
+  const lifts = last + 1 < fc.hours.length ? fc.hours[last].end : undefined
+  return { ...info(fog, 'brouillard'), until: lifts, dense: fog.desc.toLowerCase().includes('dense') }
 }
 
-function worseWinter(a: WinterInfo, b: WinterInfo): boolean {
-  if (WINTER_RANK[b.kind] !== WINTER_RANK[a.kind]) return WINTER_RANK[b.kind] > WINTER_RANK[a.kind]
+function worseNote(a: WeatherNoteInfo, b: WeatherNoteInfo): boolean {
+  if (NOTE_RANK[b.kind] !== NOTE_RANK[a.kind]) return NOTE_RANK[b.kind] > NOTE_RANK[a.kind]
   if (b.kind === 'risque') return b.pct > a.pct
   if (b.now !== a.now) return b.now
   return b.time < a.time
 }
 
-export function fmtWinter(w: WinterInfo, nowMs: number, where = ''): InfoText {
+export function fmtWeatherNote(w: WeatherNoteInfo, nowMs: number, where = ''): InfoText {
   if (w.kind === 'risque') {
     return { text: 'Risque de verglas' + where + ' ' + Math.round(w.pct) + ' %.', strong: w.pct >= FREEZING_STRONG_PCT }
   }
-  const word = w.kind === 'verglacant' ? 'Pluie verglaçante' : 'Neige'
-  const when = w.now && w.time <= nowMs + STEP_5MIN_MS ? ' en ce moment' : ' vers ' + fmtDayHM(w.time, nowMs)
-  return { text: word + where + when + '.', strong: w.kind === 'verglacant' }
+  const word = { orage: 'Orage', verglacant: 'Pluie verglaçante', neige: 'Neige', brouillard: w.dense ? 'Brouillard dense' : 'Brouillard' }[w.kind]
+  const isNow = w.now && w.time <= nowMs + STEP_5MIN_MS
+  const when = w.kind === 'brouillard' && w.now && w.until !== undefined ? ' jusqu\'à ' + fmtDayHM(w.until, nowMs)
+    : isNow ? ' en ce moment' : ' vers ' + fmtDayHM(w.time, nowMs)
+  return { text: word + where + when + '.', strong: w.kind === 'verglacant' || w.kind === 'orage' }
 }
 
-export function winterNote(a: MfForecast | null, b: MfForecast | null, hasDest: boolean, fromMs: number, nowMs = fromMs): InfoText | null {
-  const wa = a ? winterAt(a, fromMs) : null
-  const wb = hasDest && b ? winterAt(b, fromMs) : null
+export function weatherNote(a: MfForecast | null, b: MfForecast | null, hasDest: boolean, fromMs: number, nowMs = fromMs): InfoText | null {
+  const wa = a ? weatherNoteAt(a, fromMs) : null
+  const wb = hasDest && b ? weatherNoteAt(b, fromMs) : null
   if (wa && wb) {
-    return worseWinter(wa, wb)
-      ? fmtWinter(wb, nowMs, ' à l\'arrivée')
-      : fmtWinter(wa, nowMs, ' au départ')
+    return worseNote(wa, wb)
+      ? fmtWeatherNote(wb, nowMs, ' à l\'arrivée')
+      : fmtWeatherNote(wa, nowMs, ' au départ')
   }
-  if (wa) return fmtWinter(wa, nowMs, hasDest ? ' au départ' : '')
-  if (wb) return fmtWinter(wb, nowMs, ' à l\'arrivée')
+  if (wa) return fmtWeatherNote(wa, nowMs, hasDest ? ' au départ' : '')
+  if (wb) return fmtWeatherNote(wb, nowMs, ' à l\'arrivée')
   return null
 }
 

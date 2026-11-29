@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { departAt, dest, fetchedAt, forecast, forecastMF, forecastMFDest, frameSamples, nowTick, radarPending, refMs, refreshing, setDepartAt, trip, tripMin } from '../store'
-import { bearingDeg, computeVerdict, conditionsAt, fmtConditions, fmtDayHM, fmtMinutes, winterNote, type InfoText, type Place, type VerdictView } from '../lib/meteo'
+import { bearingDeg, computeVerdict, conditionsAt, fmtConditions, fmtDayHM, fmtMinutes, weatherNote, type InfoText, type Place, type VerdictView } from '../lib/meteo'
 import { sunNote } from '../lib/sun'
 import DepartSheet from './DepartSheet.vue'
 import DurationSheet from './DurationSheet.vue'
@@ -31,8 +31,8 @@ const conditions = computed(() => {
 const notes = computed<InfoText[]>(() => {
   if (!forecast.value || verdict.value.state === 'inconnu') return []
   const out: InfoText[] = []
-  const winter = winterNote(forecastMF.value, forecastMFDest.value, dest.value !== null, refMs.value, nowTick.value)
-  if (winter) out.push(winter)
+  const note = weatherNote(forecastMF.value, forecastMFDest.value, dest.value !== null, refMs.value, nowTick.value)
+  if (note) out.push(note)
   return out
 })
 

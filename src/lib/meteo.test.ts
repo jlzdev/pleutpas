@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   bearingDeg, cleanName, clockParts, computeVerdict, coordsName, dayCells, departureMs, displayZone, distanceKm,
-  estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWinter, hourlyEndMs,
+  estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
-  winterAt, winterNote, zonedTimeMs, HOUR_MS,
+  weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS,
   type FrameSample, type MfEntry, type MfForecast, type PointForecast, type Slot, type Trip,
 } from './meteo'
 
@@ -299,28 +299,42 @@ describe('hiver', () => {
   const fc = (hours: ReturnType<typeof hour>[], hazards: { start: number; end: number; freezingPct: number }[] = []): MfForecast =>
     ({ dept: '25', country: 'FR', hours, hazards, point: pointForecast(slotsWith()) })
   it('neige et pluie verglaçante dans les 2 h, priorité au verglas', () => {
-    expect(fmtWinter(winterAt(fc([hour(-60, 'Neige'), hour(0, 'Neige')]), NOW)!, NOW)).toEqual({ text: 'Neige en ce moment.', strong: false })
-    expect(fmtWinter(winterAt(fc([hour(0, 'Pluie'), hour(60, 'Neige faible', 0.4)]), NOW)!, NOW)).toEqual({ text: 'Neige vers 9h.', strong: false })
-    expect(fmtWinter(winterAt(fc([hour(0, 'Neige'), hour(60, 'Pluie verglaçante')]), NOW)!, NOW)).toEqual({ text: 'Pluie verglaçante vers 9h.', strong: true })
-    expect(winterAt(fc([hour(180, 'Neige')]), NOW)).toBeNull()
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(-60, 'Neige'), hour(0, 'Neige')]), NOW)!, NOW)).toEqual({ text: 'Neige en ce moment.', strong: false })
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Pluie'), hour(60, 'Neige faible', 0.4)]), NOW)!, NOW)).toEqual({ text: 'Neige vers 9h.', strong: false })
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Neige'), hour(60, 'Pluie verglaçante')]), NOW)!, NOW)).toEqual({ text: 'Pluie verglaçante vers 9h.', strong: true })
+    expect(weatherNoteAt(fc([hour(180, 'Neige')]), NOW)).toBeNull()
   })
   it('risque de verglas selon le pourcentage', () => {
     const hz = (pct: number) => [{ start: T8 - HOUR_MS, end: T8 + 2 * HOUR_MS, freezingPct: pct }]
-    expect(winterAt(fc([], hz(20)), NOW)).toBeNull()
-    expect(fmtWinter(winterAt(fc([], hz(45)), NOW)!, NOW)).toEqual({ text: 'Risque de verglas 45 %.', strong: false })
-    expect(fmtWinter(winterAt(fc([], hz(70)), NOW)!, NOW).strong).toBe(true)
+    expect(weatherNoteAt(fc([], hz(20)), NOW)).toBeNull()
+    expect(fmtWeatherNote(weatherNoteAt(fc([], hz(45)), NOW)!, NOW)).toEqual({ text: 'Risque de verglas 45 %.', strong: false })
+    expect(fmtWeatherNote(weatherNoteAt(fc([], hz(70)), NOW)!, NOW).strong).toBe(true)
   })
   it('heure de départ choisie : la fenêtre hiver suit le départ', () => {
-    const w = winterAt(fc([hour(600, 'Neige')]), NOW + 10 * HOUR_MS)!
-    expect(fmtWinter(w, NOW)).toEqual({ text: 'Neige vers 18h03.', strong: false })
+    const w = weatherNoteAt(fc([hour(600, 'Neige')]), NOW + 10 * HOUR_MS)!
+    expect(fmtWeatherNote(w, NOW)).toEqual({ text: 'Neige vers 18h03.', strong: false })
+  })
+  it('orage et brouillard : même ligne que l\'hiver, l\'orage passe devant tout', () => {
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Averses'), hour(60, 'Orages')]), NOW)!, NOW)).toEqual({ text: 'Orage vers 9h.', strong: true })
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Averses orageuses'), hour(60, 'Neige')]), NOW)!, NOW).text).toBe('Orage en ce moment.')
+    const fog = fc([hour(0, 'Brouillard'), hour(60, 'Brouillard dense'), hour(120, 'Bancs de Brouillard'), hour(180, 'Eclaircies')])
+    expect(fmtWeatherNote(weatherNoteAt(fog, NOW)!, NOW)).toEqual({ text: 'Brouillard jusqu\'à 11h.', strong: false })
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Brouillard dense')]), NOW)!, NOW).text).toBe('Brouillard dense en ce moment.')
+    expect(fmtWeatherNote(weatherNoteAt(fc([hour(0, 'Eclaircies'), hour(60, 'Brouillard'), hour(120, 'Couvert')]), NOW)!, NOW).text).toBe('Brouillard vers 9h.')
+    expect(weatherNoteAt(fc([hour(0, 'Brume')]), NOW)).toBeNull()
+    const morning = fc([hour(600, 'Brouillard dense'), hour(660, 'Brouillard'), hour(720, 'Couvert')])
+    expect(fmtWeatherNote(weatherNoteAt(morning, NOW + 10 * HOUR_MS)!, NOW).text).toBe('Brouillard dense jusqu\'à 20h.')
+    const risk = fc([hour(0, 'Brouillard givrant')], [{ start: T8 - HOUR_MS, end: T8 + 2 * HOUR_MS, freezingPct: 50 }])
+    expect(fmtWeatherNote(weatherNoteAt(risk, NOW)!, NOW).text).toBe('Risque de verglas 50 %.')
+    expect(weatherNote(fog, fc([hour(0, 'Orages')]), true, NOW)?.text).toBe('Orage à l\'arrivée en ce moment.')
   })
   it('note du trajet : la pire des deux extrémités', () => {
     const a = fc([hour(0, 'Neige')])
     const b = fc([hour(0, 'Pluie verglaçante')])
-    expect(winterNote(a, b, true, NOW)?.text).toBe('Pluie verglaçante à l\'arrivée en ce moment.')
-    expect(winterNote(a, b, false, NOW)?.text).toBe('Neige en ce moment.')
-    expect(winterNote(a, null, true, NOW)?.text).toBe('Neige au départ en ce moment.')
-    expect(winterNote(null, null, true, NOW)).toBeNull()
+    expect(weatherNote(a, b, true, NOW)?.text).toBe('Pluie verglaçante à l\'arrivée en ce moment.')
+    expect(weatherNote(a, b, false, NOW)?.text).toBe('Neige en ce moment.')
+    expect(weatherNote(a, null, true, NOW)?.text).toBe('Neige au départ en ce moment.')
+    expect(weatherNote(null, null, true, NOW)).toBeNull()
   })
 })
 

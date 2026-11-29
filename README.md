@@ -5,7 +5,7 @@ OUI / BRUINE / PLUIE selon la pluie sur la durée du trajet, prévision fine sur
 heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) et vue de la suite de la journée,
 pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain matin) ;
 sous BRUINE ou PLUIE, le temps passé sous la pluie sur le trajet ("5 min sur 25") ;
-nuit au départ ou pendant le trajet indiquée sous le verdict (lever et coucher calculés localement),
+orage, neige, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),
 thème sombre ou clair (lisible en plein soleil), automatique ou au choix,
 lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage d'un lieu ou d'un trajet par lien, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
 Lieu choisi au premier lancement (géolocalisation, recherche de ville ou d'adresse, épingle posée sur la carte, ou URL), mémorisé sur l'appareil,

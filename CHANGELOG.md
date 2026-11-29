@@ -6,6 +6,12 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.18.0] - 2026-11-29
+
+### Améliorations
+
+- Verdict : la ligne d'information sous la température et le vent annonce aussi l'orage et le brouillard prévus par Météo-France dans les deux heures qui suivent le départ : "Orage vers 17h." (en gras), "Brouillard jusqu'à 11h.", "Brouillard dense jusqu'à demain 13h.", "Brouillard vers 9h.". Une seule note à la fois, la plus grave : orage, pluie verglaçante, neige, risque de verglas, puis brouillard. La brume seule n'est pas signalée. Comme pour la neige, c'est une information, le verdict ne change pas.
+
 ## [1.17.0] - 2026-11-29
 
 ### Améliorations
