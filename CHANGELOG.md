@@ -6,6 +6,12 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.20.1] - 2026-12-01
+
+### Corrections
+
+- iPhone, app installée : l'en-tête ne passe plus sous l'encoche ou la Dynamic Island, et le contenu respecte les bords arrondis en paysage.
+
 ## [1.20.0] - 2026-11-29
 
 ### Améliorations

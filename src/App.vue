@@ -57,7 +57,7 @@ const updatedText = computed(() => fetchedAt.value === null
 </script>
 
 <template>
-  <header class="mx-auto flex max-w-[640px] items-center gap-2 px-3.5 pb-0.5 pt-2.5 desk:max-w-[860px] desk:pt-3.5">
+  <header class="mx-auto flex max-w-[640px] items-center gap-2 px-3.5 pb-0.5 pt-[calc(0.625rem+env(safe-area-inset-top))] desk:max-w-[860px] desk:pt-[calc(0.875rem+env(safe-area-inset-top))]">
     <h1 class="min-w-0 flex-1 text-xl font-bold">
       Je peux rouler ?
       <small v-if="!place" class="block truncate text-sm font-semibold text-ink">Choisis ton lieu</small>
