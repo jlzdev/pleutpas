@@ -34,7 +34,7 @@ export default defineConfig({
       manifest: {
         name: 'Pleut pas ?',
         short_name: 'Pleut pas',
-        description: 'Est-ce que je peux prendre mon velo, et sinon a quelle heure ?',
+        description: 'Il pleut sur mon trajet, et sinon a quelle heure partir ?',
         lang: 'fr',
         start_url: '.',
         shortcuts: [

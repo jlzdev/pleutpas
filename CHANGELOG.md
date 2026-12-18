@@ -6,6 +6,12 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.22.1] - 2026-12-18
+
+### Corrections
+
+- Textes de partage et de référencement sans la notion de vélo : titre "Pleut pas ? Je peux rouler ?", description "Il pleut sur mon trajet, et sinon à quelle heure partir ?", à pied, à vélo ou à moto (titre d'onglet, aperçu des liens partagés, fiche de l'application, moteurs de recherche).
+
 ## [1.22.0] - 2026-12-18
 
 ### Améliorations

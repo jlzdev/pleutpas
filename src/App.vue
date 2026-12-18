@@ -48,7 +48,7 @@ function openPrefs(edit: number | null = null): void {
 const version = __APP_VERSION__
 
 const route = computed(() => (place.value ? routeLabel(place.value, dest.value) : ''))
-watchEffect(() => { document.title = (route.value ? route.value + ' - ' : '') + 'Pleut pas ? Je peux rouler à vélo ?' })
+watchEffect(() => { document.title = (route.value ? route.value + ' - ' : '') + 'Pleut pas ? Je peux rouler ?' })
 const updatedStale = computed(() => fetchedAt.value !== null && nowTick.value - fetchedAt.value > 10 * 60 * 1000)
 const zoneNote = computed(() => displayZone.value && displayZone.value !== deviceZone && place.value ? ', heure de ' + placeTown(place.value) : '')
 const updatedText = computed(() => fetchedAt.value === null

@@ -1,6 +1,6 @@
 # Pleut pas ?
 
-Est-ce que je peux prendre mon vélo maintenant, et sinon à quelle heure ? Gros verdict
+Il pleut sur mon trajet maintenant, et sinon à quelle heure partir ? Gros verdict
 OUI / BRUINE / PLUIE / NEIGE selon la pluie (ou la neige) sur la durée du trajet, prévision fine sur les 2 prochaines
 heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) vue de la suite de la journée et tendance des quatre jours suivants (départ le matin et le soir, aux heures de son choix),
 pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain matin) ;
