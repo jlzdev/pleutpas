@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   bearingDeg, cleanName, clockParts, computeVerdict, coordsName, dayCells, departureMs, displayZone, distanceKm,
-  estimatedTripMin, fmtConditions, travelModeOf, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
+  estimatedTripMin, fmtConditions, travelModeOf, verdictText, publicPlace, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
   weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS, outlookDays, outlookMinutesOf, fmtClockMin,
@@ -171,6 +171,17 @@ describe('séries', () => {
     expect(nextWetSlotMs(s, NOW, NOW + 48 * HOUR_MS)).toBe(T8 + 300 * MIN)
     expect(nextWetSlotMs(s, T8 + 305 * MIN, NOW + 48 * HOUR_MS)).toBe(T8 + 305 * MIN)
     expect(nextWetSlotMs(s, NOW, T8 + 200 * MIN)).toBe(-1)
+  })
+})
+
+describe('partage du verdict', () => {
+  it('écrit le verdict en une phrase et ramène le lieu à la commune', () => {
+    const v = { state: 'oui' as const, big: 'OUI', sub: '', span: '', detail: 'Sec jusqu\'à 14h environ.' }
+    expect(verdictText(v, 'Besançon', NOW, NOW)).toBe('Besançon, 8h03 : OUI, sec jusqu\'à 14h environ.')
+    const p = { state: 'pluie' as const, big: 'PLUIE', sub: 'En ce moment', span: '5 min sur 25', detail: 'Prochain départ au sec : 9h.' }
+    expect(verdictText(p, 'Besançon vers Vesoul', NOW + 24 * HOUR_MS, NOW)).toBe('Besançon vers Vesoul, demain 8h03 : PLUIE, en ce moment, 5 min sur 25, prochain départ au sec : 9h.')
+    expect(verdictText({ ...v, detail: '' }, 'Brest', NOW, NOW)).toBe('Brest, 8h03 : OUI.')
+    expect(publicPlace({ name: '7 rue champrond, Besançon', lat: 47.2412, lon: 6.0189 })).toEqual({ name: 'Besançon', lat: 47.24, lon: 6.02 })
   })
 })
 

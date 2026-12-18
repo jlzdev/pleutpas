@@ -7,7 +7,7 @@ pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain
 sous BRUINE, PLUIE ou NEIGE, le temps passé sous la précipitation sur le trajet ("5 min sur 25") ;
 orage, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),
 thème sombre ou clair (lisible en plein soleil), automatique ou au choix,
-lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage d'un lieu ou d'un trajet par lien, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
+lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage du verdict du moment en une phrase (icône dans le coin du verdict, lien ramené à la commune) et d'un favori par lien depuis les préférences, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
 Lieu choisi au premier lancement (géolocalisation, recherche de ville ou d'adresse, épingle posée sur la carte, ou URL), mémorisé sur l'appareil,
 arrivée facultative (la pluie est alors lue tout le long du trajet, en ligne droite, à
 l'heure où l'on passe à chaque endroit, et le vent devient "de face", "de dos" ou "de

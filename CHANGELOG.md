@@ -6,6 +6,12 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.22.0] - 2026-12-18
+
+### Améliorations
+
+- Partager le verdict : une icône de partage dans le coin du verdict envoie le verdict affiché en une phrase ("Besançon, 8h05 : OUI, sec jusqu'à 14h environ.") avec le lien vers la commune (coordonnées arrondies au kilomètre, plus d'adresse ni de numéro dans le lien). Feuille de partage du téléphone, ou copie dans le presse-papier. Le bouton "Partager le lieu ou le trajet affiché" des préférences disparaît ; chaque favori garde son icône de partage dans sa fiche.
+
 ## [1.21.0] - 2026-12-18
 
 ### Améliorations

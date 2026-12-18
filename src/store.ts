@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import {
   cleanName,
+  computeVerdict,
   coordsName,
   displayZone,
   estimatedTripMin,
@@ -23,6 +24,7 @@ import {
   type Slot,
   type TravelMode,
   type Trip,
+  type VerdictView,
 } from './lib/meteo'
 import {
   fetchForecastMF,
@@ -196,6 +198,18 @@ export const trip = computed<Trip>(() => {
     samples: frameSamples.value,
     hours: [forecastMF.value?.hours ?? null, (hasDest ? forecastMFDest.value : forecastMF.value)?.hours ?? null],
   }
+})
+
+export const verdict = computed<VerdictView>(() => {
+  if (!forecast.value) {
+    return refreshing.value
+      ? { state: 'inconnu', big: '...', sub: 'Chargement', span: '', detail: '' }
+      : { state: 'inconnu', big: '?', sub: 'Météo injoignable', span: '', detail: 'Vérifie ta connexion puis actualise.' }
+  }
+  if (radarPending.value && frameSamples.value === null) {
+    return { state: 'inconnu', big: '...', sub: 'Vérification du radar', span: '', detail: '' }
+  }
+  return computeVerdict(trip.value, tripMin.value, nowTick.value, fetchedAt.value, refMs.value)
 })
 
 function hasFuture(fut: FutureRain | null): boolean {

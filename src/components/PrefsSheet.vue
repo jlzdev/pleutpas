@@ -8,13 +8,13 @@ import { fmtMinutes, MAX_TRIP_MIN, MIN_TRIP_MIN, placeUrl, routeLabel, TRAVEL_MO
 import { buildReminderIcs, downloadIcs, parseHHMM, REMINDER_LEAD_MIN, reminderLabel } from '../lib/ics'
 import { setTheme, theme, type Theme } from '../lib/theme'
 import SheetDialog from './SheetDialog.vue'
+import { SHARE_SVG } from '../lib/icons'
 
 const props = defineProps<{ open: boolean; place: Place; edit: number | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const STEP_MIN = 5
 const THEMES: { value: Theme; label: string }[] = [{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]
-const SHARE_SVG = 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z'
 
 const label = computed(() => routeLabel(props.place, dest.value))
 const editing = ref<number | null>(null)
@@ -152,12 +152,6 @@ function addReminder(): void {
       <span class="min-w-0 flex-1">{{ removed.entry.name }} supprimé.</span>
       <button type="button" class="pickbtn flex-none !border-accent/60 px-3" @click="undoRemove">Annuler</button>
     </p>
-
-    <h3 class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="15" cy="15.5" r="2"/><path d="M6.8 9l6.4-3.5M6.8 11l6.4 3.5"/></svg>Partager</h3>
-    <button type="button" class="pickbtn flex w-full items-center justify-center gap-2 !border-accent/60" @click="share(place, dest, label)">
-      <svg class="h-5 w-5 flex-none text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path :d="SHARE_SVG"/></svg>
-      <span class="truncate">Partager {{ label }}</span>
-    </button>
     <p v-if="shareMsg" class="mt-1.5 break-all text-[13px] text-dim" role="status">{{ shareMsg }}</p>
 
     <h3 id="modeLabel" class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="15.5" r="2"/><circle cx="15.5" cy="4.5" r="2"/><path d="M6 14l8-8" stroke-dasharray="2.5 2.5"/></svg>Je me déplace</h3>

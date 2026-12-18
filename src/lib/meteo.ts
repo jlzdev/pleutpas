@@ -204,6 +204,34 @@ export function placeUrl(place: Place, dest: Place | null = null): string {
   return dest ? base + '&alat=' + dest.lat + '&alon=' + dest.lon + '&anom=' + encodeURIComponent(dest.name) : base
 }
 
+export interface SentencePart { text: string; strong: boolean; sep: string }
+
+export function sentenceParts(items: InfoText[]): SentencePart[] {
+  const list = items.filter((n) => n.text)
+  return list.map((n, i) => {
+    const text = n.text.replace(/\.$/, '').replace(/ : /g, '\u00a0: ')
+    return {
+      text: i ? text.charAt(0).toLowerCase() + text.slice(1) : text,
+      strong: n.strong,
+      sep: i === list.length - 1 ? '.' : ', ',
+    }
+  })
+}
+
+export const headlineParts = (v: VerdictView): SentencePart[] =>
+  sentenceParts([{ text: v.sub, strong: true }, { text: v.span, strong: false }, { text: v.detail, strong: false }])
+
+export function verdictText(v: VerdictView, label: string, whenMs: number, nowMs: number): string {
+  const line = headlineParts(v).map((p) => p.text + p.sep).join('').replace(/\u00a0/g, ' ')
+  return label + ', ' + fmtDayHM(whenMs, nowMs) + ' : ' + v.big + (line ? ', ' + line.charAt(0).toLowerCase() + line.slice(1) : '.')
+}
+
+export const SHARE_DECIMALS = 2
+
+export function publicPlace(p: Place): Place {
+  return { name: placeTown(p), lat: Number(p.lat.toFixed(SHARE_DECIMALS)), lon: Number(p.lon.toFixed(SHARE_DECIMALS)) }
+}
+
 export function coordsName(lat: number, lon: number): string {
   return lat.toFixed(2) + ' ' + lon.toFixed(2)
 }

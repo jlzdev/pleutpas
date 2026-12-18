@@ -1,24 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { departAt, dest, fetchedAt, forecast, forecastMF, forecastMFDest, frameSamples, nowTick, radarPending, refMs, refreshing, setDepartAt, trip, tripMin } from '../store'
-import { bearingDeg, computeVerdict, conditionsAt, fmtConditions, fmtDayHM, fmtMinutes, weatherNote, type InfoText, type Place, type VerdictView } from '../lib/meteo'
+import { departAt, dest, forecast, forecastMF, forecastMFDest, nowTick, refMs, setDepartAt, tripMin, verdict } from '../store'
+import { bearingDeg, conditionsAt, fmtConditions, fmtDayHM, fmtMinutes, headlineParts, placeUrl, publicPlace, routeLabel, sentenceParts, verdictText, weatherNote, type InfoText, type Place } from '../lib/meteo'
+import { SHARE_SVG } from '../lib/icons'
+import { showToast } from '../lib/toast'
 import { sunNote } from '../lib/sun'
 import DepartSheet from './DepartSheet.vue'
 import DurationSheet from './DurationSheet.vue'
 
 const props = defineProps<{ place: Place }>()
-
-const verdict = computed<VerdictView>(() => {
-  if (!forecast.value) {
-    return refreshing.value
-      ? { state: 'inconnu', big: '...', sub: 'Chargement', span: '', detail: '' }
-      : { state: 'inconnu', big: '?', sub: 'Météo injoignable', span: '', detail: 'Vérifie ta connexion puis actualise.' }
-  }
-  if (radarPending.value && frameSamples.value === null) {
-    return { state: 'inconnu', big: '...', sub: 'Vérification du radar', span: '', detail: '' }
-  }
-  return computeVerdict(trip.value, tripMin.value, nowTick.value, fetchedAt.value, refMs.value)
-})
 
 const conditions = computed(() => {
   if (!forecast.value || verdict.value.state === 'inconnu') return null
@@ -41,28 +31,34 @@ const FLAKES = [
   { size: 42, style: 'left:30%;top:6px' },
 ]
 
-interface Part { text: string; strong: boolean; sep: string }
-
-function sentence(items: InfoText[]): Part[] {
-  const list = items.filter((n) => n.text)
-  return list.map((n, i) => {
-    const text = n.text.replace(/\.$/, '').replace(/ : /g, '\u00a0: ')
-    return {
-      text: i ? text.charAt(0).toLowerCase() + text.slice(1) : text,
-      strong: n.strong,
-      sep: i === list.length - 1 ? '.' : ', ',
-    }
-  })
-}
-
-const headline = computed(() => sentence([{ text: verdict.value.sub, strong: true }, { text: verdict.value.span, strong: false }, { text: verdict.value.detail, strong: false }]))
+const headline = computed(() => headlineParts(verdict.value))
 
 const infos = computed(() => {
   const c = conditions.value
-  return sentence([...(c ? [{ text: c.temp, strong: false }, { text: c.wind, strong: c.strong }] : []), ...notes.value])
+  return sentenceParts([...(c ? [{ text: c.temp, strong: false }, { text: c.wind, strong: c.strong }] : []), ...notes.value])
 })
 
 const sun = computed(() => (!forecast.value || verdict.value.state === 'inconnu' ? null : sunNote(props.place, refMs.value, tripMin.value, nowTick.value)))
+
+const canShare = computed(() => verdict.value.state !== 'inconnu')
+
+async function shareVerdict(): Promise<void> {
+  if (!canShare.value) return
+  const d = dest.value
+  const text = verdictText(verdict.value, routeLabel(props.place, d), refMs.value, nowTick.value)
+  const url = placeUrl(publicPlace(props.place), d ? publicPlace(d) : null)
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Pleut pas ?', text, url })
+      return
+    }
+    await navigator.clipboard.writeText(text + '\n' + url)
+    showToast({ text: 'Verdict copié, colle-le où tu veux.' })
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return
+    showToast({ text: 'Partage indisponible sur cet appareil.' })
+  }
+}
 
 const departText = computed(() => (departAt.value === null ? 'maintenant' : fmtDayHM(departAt.value, nowTick.value)))
 const departOpen = ref(false)
@@ -82,6 +78,13 @@ const durationOpen = ref(false)
         <path v-for="r in [0, 60, 120, 180, 240, 300]" :key="r" :transform="'rotate(' + r + ')'" d="M0 0V-45M0-31l-10-10M0-31l10-10M0-17l-7-7M0-17l7-7" />
       </svg>
     </template>
+    <button
+      v-if="canShare" type="button"
+      class="absolute right-1 top-1 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-ctl text-white/80 active:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+      aria-label="Partager le verdict" title="Partager le verdict" @click="shareVerdict"
+    >
+      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path :d="SHARE_SVG"/></svg>
+    </button>
     <div class="relative text-[clamp(34px,10.5vw,52px)] font-extrabold leading-none tracking-wide desk:text-[60px]">{{ verdict.big }}</div>
     <div v-if="headline.length" class="relative mt-1.5 text-sm leading-snug desk:text-[17px] [text-wrap:pretty]">
       <template v-for="n in headline" :key="n.text"><span :class="{ 'font-bold': n.strong }">{{ n.text }}</span>{{ n.sep }}</template>
