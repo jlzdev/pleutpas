@@ -70,8 +70,14 @@ export interface InfoText {
   strong: boolean
 }
 
+export type WeatherKind = 'orage' | 'verglacant' | 'neige' | 'risque' | 'brouillard'
+
+export interface WeatherNote extends InfoText {
+  kind: WeatherKind
+}
+
 export interface WeatherNoteInfo {
-  kind: 'orage' | 'verglacant' | 'neige' | 'risque' | 'brouillard'
+  kind: WeatherKind
   time: number
   now: boolean
   pct: number
@@ -81,7 +87,7 @@ export interface WeatherNoteInfo {
 }
 
 export interface VerdictView {
-  state: 'oui' | 'bof' | 'pluie' | 'inconnu'
+  state: 'oui' | 'bof' | 'pluie' | 'neige' | 'inconnu'
   big: string
   sub: string
   span: string
@@ -114,14 +120,16 @@ export interface Trip {
   mf: [MfEntry[] | null, MfEntry[] | null]
   slots: [Slot[], Slot[]]
   samples: FrameSample[] | null
+  hours?: [MfHour[] | null, MfHour[] | null]
 }
 
 export const TRIP_POSITIONS = 25
-export type TravelMode = 'pied' | 'velo' | 'vae'
+export type TravelMode = 'pied' | 'velo' | 'vae' | 'moto'
 export const TRAVEL_MODES: { value: TravelMode; label: string; by: string; kmh: number }[] = [
   { value: 'pied', label: 'À pied', by: 'à pied', kmh: 5 },
   { value: 'velo', label: 'À vélo', by: 'à vélo', kmh: 15 },
   { value: 'vae', label: 'Vélo électrique', by: 'en vélo électrique', kmh: 22 },
+  { value: 'moto', label: 'À moto', by: 'à moto', kmh: 45 },
 ]
 export const DEFAULT_TRAVEL_MODE: TravelMode = 'velo'
 
@@ -387,6 +395,23 @@ function fogLevel(h: MfHour): number {
 const isStormRisk = (h: MfHour): boolean => h.desc.toLowerCase().startsWith('risque')
 const noteRank = (w: WeatherNoteInfo): number => (w.kind === 'orage' && w.level === 0 ? STORM_RISK_RANK : NOTE_RANK[w.kind])
 
+export const isSnowHour = (h: MfHour): boolean => h.snowCm > 0 || h.desc.toLowerCase().includes('neige')
+
+function tripHours(trip: Trip, pos: number): MfHour[] | null {
+  const hours = trip.hours
+  if (!hours) return null
+  return (trip.hasDest && pos > (TRIP_POSITIONS - 1) / 2 ? hours[1] : hours[0]) ?? null
+}
+
+function snowAtTrip(trip: Trip, pos: number, tMs: number): boolean {
+  const h = tripHours(trip, pos)?.find((x) => x.start <= tMs && tMs < x.end)
+  return !!h && isSnowHour(h)
+}
+
+function snowOnTrip(trip: Trip, ends: number[], fromMs: number, endMs: number): boolean {
+  return ends.some((e) => (trip.hours?.[e] ?? []).some((h) => h.end > fromMs && h.start < endMs && isSnowHour(h)))
+}
+
 export function weatherNoteAt(fc: MfForecast, fromMs: number): WeatherNoteInfo | null {
   const endMs = timelineEndMs(fromMs)
   const hours = fc.hours.filter((h) => h.end > fromMs && h.start < endMs)
@@ -396,7 +421,7 @@ export function weatherNoteAt(fc: MfForecast, fromMs: number): WeatherNoteInfo |
   if (storm) return info(storm, 'orage')
   const ice = hours.find((h) => h.desc.toLowerCase().includes('vergla'))
   if (ice) return info(ice, 'verglacant')
-  const snow = hours.find((h) => h.snowCm > 0 || h.desc.toLowerCase().includes('neige'))
+  const snow = hours.find(isSnowHour)
   if (snow) return info(snow, 'neige')
   if (storms.length) return { ...info(storms[0], 'orage'), level: 0 }
   let worst: MfHazard | null = null
@@ -435,16 +460,15 @@ export function fmtWeatherNote(w: WeatherNoteInfo, nowMs: number, where = ''): I
   return { text: word + where + when + '.', strong: w.kind === 'verglacant' || (w.kind === 'orage' && !stormRisk) }
 }
 
-export function weatherNote(a: MfForecast | null, b: MfForecast | null, hasDest: boolean, fromMs: number, nowMs = fromMs): InfoText | null {
+export function weatherNote(a: MfForecast | null, b: MfForecast | null, hasDest: boolean, fromMs: number, nowMs = fromMs): WeatherNote | null {
   const wa = a ? weatherNoteAt(a, fromMs) : null
   const wb = hasDest && b ? weatherNoteAt(b, fromMs) : null
+  const noted = (w: WeatherNoteInfo, where: string): WeatherNote => ({ ...fmtWeatherNote(w, nowMs, where), kind: w.kind })
   if (wa && wb) {
-    return worseNote(wa, wb)
-      ? fmtWeatherNote(wb, nowMs, ' à l\'arrivée')
-      : fmtWeatherNote(wa, nowMs, ' au départ')
+    return worseNote(wa, wb) ? noted(wb, ' à l\'arrivée') : noted(wa, ' au départ')
   }
-  if (wa) return fmtWeatherNote(wa, nowMs, hasDest ? ' au départ' : '')
-  if (wb) return fmtWeatherNote(wb, nowMs, ' à l\'arrivée')
+  if (wa) return noted(wa, hasDest ? ' au départ' : '')
+  if (wb) return noted(wb, ' à l\'arrivée')
   return null
 }
 
@@ -879,7 +903,8 @@ export function outlookDays(
   for (let d = 1; d <= OUTLOOK_DAYS; d++) {
     const cells = minutes.map((min): OutlookCell => {
       const time = zonedTimeMs(today.year, today.month, today.day + d, Math.floor(min / 60), min % 60)
-      const state = outlookState(trip, ends, time, tripMin)
+      const rainState = outlookState(trip, ends, time, tripMin)
+      const state = rainState !== 'oui' && rainState !== 'inconnu' && snowOnTrip(trip, ends, time, time + tripMin * 60000) ? 'neige' : rainState
       const until = time + OUTLOOK_SHOWER_SPAN_MS
       const shower = state === 'oui' && ends.some((e) => (probas[e] ?? []).some((p) =>
         p.end > time && p.start < until
@@ -960,33 +985,35 @@ export function computeVerdict(
   const sub = rainingNow || wetT < 0
     ? (departNow ? 'En ce moment' : 'Au départ')
     : 'Prévue vers ' + fmtDayHM(wetT, nowMs) + where
+  const snow = rainingNow || wetT < 0 || !wet ? snowAtTrip(trip, 0, departMs) : snowAtTrip(trip, wet.pos, Math.min(wetT, departMs + tripMin * 60000 - 1))
+  const asSnow = (v: VerdictView): VerdictView => (snow ? { ...v, state: 'neige', big: 'NEIGE' } : v)
   if (worstMm < LIGHT_MAX_MM) {
-    return {
+    return asSnow({
       state: 'bof',
       big: 'BRUINE',
       sub,
       span,
       detail: radarOnly ? unforeseen
         : depMs < 0 ? noDryWindow : 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
-    }
+    })
   }
   if (radarOnly) {
-    return {
+    return asSnow({
       state: 'pluie',
       big: 'PLUIE',
       sub: 'En ce moment, vue au radar',
       span: '',
       detail: unforeseen,
-    }
+    })
   }
   if (depMs < 0) {
-    return { state: 'pluie', big: 'PLUIE', sub, span, detail: noDryWindow }
+    return asSnow({ state: 'pluie', big: 'PLUIE', sub, span, detail: noDryWindow })
   }
-  return {
+  return asSnow({
     state: 'pluie',
     big: 'PLUIE',
     sub,
     span,
     detail: 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
-  }
+  })
 }

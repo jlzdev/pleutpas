@@ -16,8 +16,8 @@ const EXAMPLES = [
 
 const FEATURES = [
   {
-    title: 'Un verdict, OUI, BRUINE ou PLUIE',
-    text: 'selon la pluie attendue sur la durée de ton trajet, et sinon le prochain départ au sec.',
+    title: 'Un verdict, OUI, BRUINE, PLUIE ou NEIGE',
+    text: 'selon la pluie ou la neige attendue sur la durée de ton trajet, et sinon le prochain départ au sec.',
     icon: 'M4 10.5l4 4 8-9',
   },
   {

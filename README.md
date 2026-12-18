@@ -1,17 +1,17 @@
 # Pleut pas ?
 
 Est-ce que je peux prendre mon vélo maintenant, et sinon à quelle heure ? Gros verdict
-OUI / BRUINE / PLUIE selon la pluie sur la durée du trajet, prévision fine sur les 2 prochaines
+OUI / BRUINE / PLUIE / NEIGE selon la pluie (ou la neige) sur la durée du trajet, prévision fine sur les 2 prochaines
 heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) vue de la suite de la journée et tendance des quatre jours suivants (départ le matin et le soir, aux heures de son choix),
 pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain matin) ;
-sous BRUINE ou PLUIE, le temps passé sous la pluie sur le trajet ("5 min sur 25") ;
-orage, neige, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),
+sous BRUINE, PLUIE ou NEIGE, le temps passé sous la précipitation sur le trajet ("5 min sur 25") ;
+orage, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),
 thème sombre ou clair (lisible en plein soleil), automatique ou au choix,
 lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage d'un lieu ou d'un trajet par lien, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
 Lieu choisi au premier lancement (géolocalisation, recherche de ville ou d'adresse, épingle posée sur la carte, ou URL), mémorisé sur l'appareil,
 arrivée facultative (la pluie est alors lue tout le long du trajet, en ligne droite, à
 l'heure où l'on passe à chaque endroit, et le vent devient "de face", "de dos" ou "de
-travers", la durée proposée suit le mode de déplacement réglé dans les préférences : à pied, à vélo ou en vélo électrique),
+travers", la durée proposée suit le mode de déplacement réglé dans les préférences : à pied, à vélo, en vélo électrique ou à moto),
 zone couverte : France métropolitaine et pays voisins jusqu'aux bords des grilles Météo-France
 (Belgique, Luxembourg, Suisse, sud-ouest de l'Allemagne, nord de l'Italie, Catalogne, sud de
 l'Angleterre). Hors de France, la source "pluie dans l'heure" est muette et le verdict repose
@@ -36,9 +36,11 @@ Trois familles de sources, par ordre d'autorité sur le verdict :
    15 min) reste la source hors de France et le repli silencieux si Météo-France ne répond
    pas ; les composants lisent une prévision point unifiée sans connaître la source.
 
-À titre d'information, sans effet sur le verdict : la neige, la pluie verglaçante ou le
-risque de verglas des deux prochaines heures, lus sur la prévision Météo-France (endpoint de
-l'application mobile, comme la pluie dans l'heure, France seulement).
+La neige vient de la prévision horaire Météo-France (endpoint de l'application mobile, comme
+la pluie dans l'heure, France seulement) : quand une précipitation est détectée sur le trajet
+et que cette prévision dit "Neige" à ce moment-là, le verdict BRUINE ou PLUIE devient NEIGE
+(même fond bleu, flocons en filigrane). Sans précipitation détectée, la neige annoncée reste
+une simple mention sous le verdict, comme la pluie verglaçante ou le risque de verglas.
 
 Avec une arrivée, le trajet est une ligne droite échantillonnée dans l'espace et le temps
 (25 positions, une image par instant de passage) : Météo-France "pluie dans l'heure" aux deux

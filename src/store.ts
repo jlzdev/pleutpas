@@ -194,6 +194,7 @@ export const trip = computed<Trip>(() => {
     mf: [rainMF.value, hasDest ? rainMFDest.value : rainMF.value],
     slots: [slots.value, hasDest ? slotsDest.value : slots.value],
     samples: frameSamples.value,
+    hours: [forecastMF.value?.hours ?? null, (hasDest ? forecastMFDest.value : forecastMF.value)?.hours ?? null],
   }
 })
 

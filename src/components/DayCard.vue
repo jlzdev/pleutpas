@@ -20,7 +20,8 @@ const SURE_PCT = 70
 const SHOWER_PCT = 40
 const DRY_CELL = 'var(--color-line)'
 const GREY = 'var(--color-dim)'
-const HATCH_MIX = 25
+const TINT_MIX = 45
+const SHOWER_MIX = 40
 const END_FROM = 20
 const deskQuery = window.matchMedia('(min-width: 900px)')
 const desk = ref(deskQuery.matches)
@@ -30,7 +31,7 @@ onBeforeUnmount(() => deskQuery.removeEventListener('change', onDesk))
 
 const day = computed(() => dayCells(forecast.value, frameMs.value))
 const leftOf = (i: number) => (i / 24) * 100 + '%'
-const hatch = (color: string) => 'repeating-linear-gradient(135deg, color-mix(in srgb, ' + color + ' ' + HATCH_MIX + '%, ' + DRY_CELL + ') 0 2px, transparent 2px 5px)'
+const tint = (color: string, pct: number) => 'color-mix(in srgb, ' + color + ' ' + pct + '%, ' + DRY_CELL + ')'
 
 const cells = computed<RibbonCell[]>(() => {
   const cs = day.value
@@ -40,10 +41,10 @@ const cells = computed<RibbonCell[]>(() => {
       const color = intensityColor(c.maxMm15) ?? GREY
       return c.pct >= SURE_PCT
         ? { kind: 'sure', style: { background: color } }
-        : { kind: 'incertain', style: { backgroundColor: DRY_CELL, backgroundImage: hatch(color) } }
+        : { kind: 'incertain', style: { backgroundColor: tint(color, TINT_MIX) } }
     }
     if (c.pct >= SHOWER_PCT && c.showerKnown && !wetTranches.has(c.probaStart)) {
-      return { kind: 'averse', style: { backgroundColor: DRY_CELL, backgroundImage: hatch('var(--color-legere)') } }
+      return { kind: 'averse', style: { backgroundColor: tint('var(--color-legere)', SHOWER_MIX) } }
     }
     return { kind: 'sec', style: { backgroundColor: DRY_CELL } }
   })

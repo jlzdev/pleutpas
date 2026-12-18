@@ -6,6 +6,14 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.21.0] - 2026-12-18
+
+### Améliorations
+
+- Verdict NEIGE : quand une précipitation est détectée sur le trajet et que la prévision horaire Météo-France dit "Neige" à ce moment-là, le gros mot BRUINE ou PLUIE devient NEIGE, sur le fond bleu de la pluie, avec quatre gros cristaux de neige en filigrane (tailles différentes, certains coupés par les bords). La mention "neige en ce moment" disparaît alors, redondante. Sans précipitation détectée, la neige annoncée reste une mention sous le verdict (avec les flocons). Les prochains jours affichent NEIGE selon la même règle.
+- Mode de déplacement "À moto" dans les préférences, à côté de à pied, à vélo et vélo électrique : la durée proposée pour un trajet compte 45 km/h à vol d'oiseau. Les quatre choix s'affichent sur deux lignes sur petit écran.
+- La suite de la journée et les prochains jours : plus de hachures. Une pluie incertaine (risque sous 70 %) est une case de sa couleur atténuée, une averse possible une case bleu pâle. Les hachures évoquaient la neige ou le verglas sur d'autres sites météo.
+
 ## [1.20.1] - 2026-12-01
 
 ### Corrections

@@ -5,8 +5,8 @@ import { fmtClockMin, fmtDay, OUTLOOK_CHOICES, outlookDays, type OutlookCell } f
 
 const MIN_DAYS = 2
 const HEADS = ['Matin', 'Soir']
-const WORD: Record<OutlookCell['state'], string> = { oui: 'OUI', bof: 'BRUINE', pluie: 'PLUIE', inconnu: '?' }
-const SHOWER_STYLE = { backgroundImage: 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-legere) 25%, var(--color-line)) 0 2px, transparent 2px 5px)' }
+const WORD: Record<OutlookCell['state'], string> = { oui: 'OUI', bof: 'BRUINE', pluie: 'PLUIE', neige: 'NEIGE', inconnu: '?' }
+const SHOWER_STYLE = { backgroundColor: 'color-mix(in srgb, var(--color-legere) 40%, var(--color-line))' }
 
 const days = computed(() => (forecast.value
   ? outlookDays(trip.value, [forecast.value.proba, forecastDest.value?.proba ?? null], tripMin.value, nowTick.value, outlookMin.value)
@@ -30,7 +30,7 @@ function look(c: OutlookCell): string {
 <template>
   <section v-if="days.length >= MIN_DAYS" class="card">
     <h2 class="hdr">Les prochains jours{{ dest ? ' sur le trajet' : '' }}</h2>
-    <div class="mb-1 text-[11px] text-dim">Touche une heure pour la changer. Hachuré : averses possibles.</div>
+    <div class="mb-1 text-[11px] text-dim">Touche une heure pour la changer. Bleu pâle : averses possibles.</div>
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] items-center gap-x-2 gap-y-1.5">
       <span></span>
       <label

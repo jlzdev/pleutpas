@@ -28,13 +28,18 @@ const conditions = computed(() => {
   return fmtConditions(c, d ? bearingDeg(props.place, d) : null)
 })
 
-const notes = computed<InfoText[]>(() => {
-  if (!forecast.value || verdict.value.state === 'inconnu') return []
-  const out: InfoText[] = []
-  const note = weatherNote(forecastMF.value, forecastMFDest.value, dest.value !== null, refMs.value, nowTick.value)
-  if (note) out.push(note)
-  return out
-})
+const note = computed(() => (!forecast.value || verdict.value.state === 'inconnu'
+  ? null
+  : weatherNote(forecastMF.value, forecastMFDest.value, dest.value !== null, refMs.value, nowTick.value)))
+const notes = computed<InfoText[]>(() => (note.value && !(note.value.kind === 'neige' && verdict.value.state === 'neige') ? [note.value] : []))
+const snowy = computed(() => verdict.value.state === 'neige' || note.value?.kind === 'neige')
+
+const FLAKES = [
+  { size: 150, style: 'left:-58px;top:-52px;transform:rotate(14deg)' },
+  { size: 96, style: 'right:-38px;top:6px;transform:rotate(-8deg)' },
+  { size: 58, style: 'left:60%;bottom:-20px;transform:rotate(22deg)' },
+  { size: 42, style: 'left:30%;top:6px' },
+]
 
 interface Part { text: string; strong: boolean; sep: string }
 
@@ -66,18 +71,26 @@ const durationOpen = ref(false)
 
 <template>
   <section
-    class="flex min-h-[124px] flex-col justify-center rounded-card px-3.5 py-4 text-center text-white transition-colors desk:min-h-[150px]"
-    :class="{ 'v-oui': verdict.state === 'oui', 'v-bof': verdict.state === 'bof', 'v-pluie': verdict.state === 'pluie', 'v-inconnu': verdict.state === 'inconnu' }"
+    class="relative flex min-h-[124px] flex-col justify-center overflow-hidden rounded-card px-3.5 py-4 text-center text-white transition-colors desk:min-h-[150px]"
+    :class="{ 'v-oui': verdict.state === 'oui', 'v-bof': verdict.state === 'bof', 'v-pluie': verdict.state === 'pluie' || verdict.state === 'neige', 'v-inconnu': verdict.state === 'inconnu' }"
   >
-    <div class="text-[clamp(34px,10.5vw,52px)] font-extrabold leading-none tracking-wide desk:text-[60px]">{{ verdict.big }}</div>
-    <div v-if="headline.length" class="mt-1.5 text-sm leading-snug desk:text-[17px] [text-wrap:pretty]">
+    <template v-if="snowy">
+      <svg
+        v-for="f in FLAKES" :key="f.size" class="pointer-events-none absolute text-white opacity-[0.13]" :style="f.style"
+        :width="f.size" :height="f.size" viewBox="-50 -50 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"
+      >
+        <path v-for="r in [0, 60, 120, 180, 240, 300]" :key="r" :transform="'rotate(' + r + ')'" d="M0 0V-45M0-31l-10-10M0-31l10-10M0-17l-7-7M0-17l7-7" />
+      </svg>
+    </template>
+    <div class="relative text-[clamp(34px,10.5vw,52px)] font-extrabold leading-none tracking-wide desk:text-[60px]">{{ verdict.big }}</div>
+    <div v-if="headline.length" class="relative mt-1.5 text-sm leading-snug desk:text-[17px] [text-wrap:pretty]">
       <template v-for="n in headline" :key="n.text"><span :class="{ 'font-bold': n.strong }">{{ n.text }}</span>{{ n.sep }}</template>
     </div>
-    <div v-if="infos.length" class="mt-0.5 text-sm leading-snug desk:text-[17px] [text-wrap:pretty]">
+    <div v-if="infos.length" class="relative mt-0.5 text-sm leading-snug desk:text-[17px] [text-wrap:pretty]">
       <template v-for="n in infos" :key="n.text"><span :class="{ 'font-bold': n.strong }">{{ n.text }}</span>{{ n.sep }}</template>
     </div>
-    <div v-if="sun" class="text-sm leading-snug desk:text-[17px]">{{ sun.text }}</div>
-    <div class="mt-1 flex flex-wrap items-center justify-center whitespace-nowrap text-[13px] leading-none desk:text-[15px]">
+    <div v-if="sun" class="relative text-sm leading-snug desk:text-[17px]">{{ sun.text }}</div>
+    <div class="relative mt-1 flex flex-wrap items-center justify-center whitespace-nowrap text-[13px] leading-none desk:text-[15px]">
       <button
         type="button" class="inline-flex cursor-pointer items-center gap-0.5 rounded-ctl px-1 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-white"
         :aria-label="'Heure de départ : ' + departText + ', changer'" @click="departOpen = true"

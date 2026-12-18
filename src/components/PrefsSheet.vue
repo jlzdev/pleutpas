@@ -161,10 +161,10 @@ function addReminder(): void {
     <p v-if="shareMsg" class="mt-1.5 break-all text-[13px] text-dim" role="status">{{ shareMsg }}</p>
 
     <h3 id="modeLabel" class="hdr mt-6 flex items-center gap-1.5"><svg class="h-4 w-4 flex-none text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="15.5" r="2"/><circle cx="15.5" cy="4.5" r="2"/><path d="M6 14l8-8" stroke-dasharray="2.5 2.5"/></svg>Je me déplace</h3>
-    <div class="flex gap-2" role="radiogroup" aria-labelledby="modeLabel">
+    <div class="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4" role="radiogroup" aria-labelledby="modeLabel">
       <button
         v-for="m in TRAVEL_MODES" :key="m.value" type="button" role="radio" :aria-checked="travelMode === m.value"
-        class="pickbtn flex-auto" :class="travelMode === m.value ? '!border-accent' : 'pickbtn-dim'" @click="setTravelMode(m.value)"
+        class="pickbtn" :class="travelMode === m.value ? '!border-accent' : 'pickbtn-dim'" @click="setTravelMode(m.value)"
       >{{ m.label }}</button>
     </div>
 

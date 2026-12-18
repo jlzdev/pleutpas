@@ -40,6 +40,7 @@ function tripOf(opts: Partial<Trip> & { dest?: boolean } = {}): Trip {
     mf: opts.mf ?? [null, null],
     slots,
     samples: opts.samples ?? null,
+    hours: opts.hours,
   }
 }
 
@@ -108,6 +109,8 @@ describe('lieux', () => {
     expect(estimatedTripMin(A, B, 22)).toBe(120)
     expect(estimatedTripMin(A, B, 5)).toBe(520)
     expect(travelModeOf('pied').kmh).toBe(5)
+    expect(travelModeOf('moto')).toMatchObject({ kmh: 45, by: 'à moto' })
+    expect(estimatedTripMin(A, B, 45)).toBe(60)
     expect(travelModeOf('inconnu').value).toBe('velo')
     expect(Math.round(bearingDeg(A, B))).toBe(13)
     expect(tripPositions(A, B)).toHaveLength(25)
@@ -172,6 +175,28 @@ describe('séries', () => {
 })
 
 describe('verdict', () => {
+  const snowHours = (desc: string, fromMin = -60, toMin = 180) => {
+    const out = []
+    for (let m = fromMin; m < toMin; m += 60) out.push({ start: T8 + m * MIN, end: T8 + (m + 60) * MIN, snowCm: 0, desc })
+    return out
+  }
+  it('devient NEIGE quand la précipitation détectée tombe pendant une heure de neige', () => {
+    const snow = tripOf({ mf: [mfWith(3), null], hours: [snowHours('Neige'), null] })
+    expect(computeVerdict(snow, 15, NOW, NOW)).toMatchObject({ state: 'neige', big: 'NEIGE', sub: 'En ce moment' })
+    expect(computeVerdict(tripOf({ mf: [mfWith(2), null], hours: [snowHours('Neige faible'), null] }), 15, NOW, NOW)).toMatchObject({ state: 'neige', big: 'NEIGE' })
+    expect(computeVerdict(tripOf({ mf: [mfWith(3), null], hours: [snowHours('Pluie'), null] }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', big: 'PLUIE' })
+    expect(computeVerdict(tripOf({ mf: [mfWith(), null], hours: [snowHours('Neige'), null] }), 15, NOW, NOW)).toMatchObject({ state: 'oui', big: 'OUI' })
+    const later = tripOf({ slots: [slotsWith([[15, 1]]), slotsWith()], hours: [snowHours('Neige', 0, 60), null] })
+    expect(computeVerdict(later, 15, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Prévue vers 8h15' })
+    expect(computeVerdict(tripOf({ slots: [slotsWith([[15, 1]]), slotsWith()], hours: [snowHours('Neige', -60, 0), null] }), 15, NOW, NOW).state).toBe('pluie')
+  })
+  it('en trajet, la neige se lit à l\'extrémité où il pleut', () => {
+    const t = tripOf({ dest: true, mf: [null, mfWith(3)], hours: [snowHours('Couvert'), snowHours('Neige')] })
+    expect(computeVerdict(t, 60, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Prévue vers 9h03 à l\'arrivée' })
+    expect(computeVerdict(tripOf({ dest: true, mf: [null, mfWith(3)], hours: [snowHours('Neige'), snowHours('Couvert')] }), 60, NOW, NOW).state).toBe('pluie')
+    const edge = tripOf({ dest: true, mf: [null, mfWith(3)], hours: [null, [...snowHours('Neige', 0, 60), ...snowHours('Pluie', 60, 120)]] })
+    expect(computeVerdict(edge, 60, NOW, NOW, T8)).toMatchObject({ state: 'neige', sub: 'Prévue vers 9h à l\'arrivée' })
+  })
   it('sec partout : OUI sans détail quand rien n\'est prévu sur 48 h', () => {
     expect(computeVerdict(tripOf({ mf: [mfWith(), null] }), 15, NOW, NOW)).toEqual({ state: 'oui', big: 'OUI', sub: '', span: '', detail: '' })
   })
@@ -310,6 +335,8 @@ describe('prochains jours', () => {
     expect(days[2].cells.map((c) => c.state)).toEqual(['oui', 'bof'])
     expect(computeVerdict(t, 15, NOW, NOW, days[2].cells[1].time).state).toBe('bof')
     expect(days[3].cells[0]).toMatchObject({ state: 'oui', showerMaxMm: 1 })
+    const snowy = outlookDays({ ...t, hours: [[{ start: T8 + 23 * HOUR_MS, end: T8 + 25 * HOUR_MS, snowCm: 1, desc: 'Neige' }], null] }, [proba, null], 15, NOW)
+    expect(snowy[0].cells.map((c) => c.state)).toEqual(['neige', 'oui'])
   })
   it('tranches de 3 et 6 h : jugées sur leur cumul, seuil de risque relevé sur 6 h', () => {
     const tranche = (startH: number, hours: number, cumul: number): Slot => ({ start: T8 + startH * HOUR_MS, end: T8 + (startH + hours) * HOUR_MS, mm: cumul / (hours * 4) })
