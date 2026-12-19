@@ -4,10 +4,9 @@ Il pleut sur mon trajet maintenant, et sinon à quelle heure partir ? Gros verdi
 OUI / BRUINE / PLUIE / NEIGE selon la pluie (ou la neige) sur la durée du trajet, prévision fine sur les 2 prochaines
 heures (un appui sur une case règle l'heure de départ), carte animée (pluie observée puis prévue, agrandissable en plein écran) vue de la suite de la journée et tendance des quatre jours suivants (départ le matin et le soir, aux heures de son choix),
 pour un départ maintenant ou à l'heure de son choix (retour du soir, lendemain matin) ;
-sous BRUINE, PLUIE ou NEIGE, le temps passé sous la précipitation sur le trajet ("5 min sur 25") ;
-orage, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet indiqués sous le verdict (lever et coucher calculés localement),
+température, ressenti, vent, orage, risque de verglas ou brouillard annoncés par Météo-France et nuit au départ ou pendant le trajet, en une ligne au pied du verdict (lever et coucher calculés localement),
 thème sombre ou clair (lisible en plein soleil), automatique ou au choix,
-lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage du verdict du moment en une phrase (icône dans le coin du verdict, lien ramené à la commune) et d'un favori par lien depuis les préférences, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
+lieux et trajets favoris (étoile à côté du lieu) rappelés d'un appui (et depuis le menu de l'icône sur Android), partage du verdict du moment en image et en une phrase (icône dans le coin du verdict, lien ramené à la commune) et d'un favori par lien depuis les préférences, rappel facultatif dans l'agenda (fichier .ics, sans serveur).
 Lieu choisi au premier lancement (géolocalisation, recherche de ville ou d'adresse, épingle posée sur la carte, ou URL), mémorisé sur l'appareil,
 arrivée facultative (la pluie est alors lue tout le long du trajet, en ligne droite, à
 l'heure où l'on passe à chaque endroit, et le vent devient "de face", "de dos" ou "de
@@ -83,6 +82,14 @@ logique métier (`src/lib/meteo.test.ts`, `src/lib/sun.test.ts`), exécutés aus
 Pour générer les frames en local,
 mettre la clé dans `.env.local` (`MF_API_KEY=...`, fichier non versionné) puis
 `npm run piaf` ou `npm run data`.
+
+## Statistiques
+
+Fréquentation mesurée avec [GoatCounter](https://www.goatcounter.com/) (sans cookie ni
+empreinte, compte `pleutpas`) : pages vues et six actions nommées (arrivée posée, favori
+enregistré, heure de départ choisie, carte en grand, partage du verdict en texte ou en
+image), jamais de lieu ni de donnée personnelle. Le lieu et les favoris restent sur
+l'appareil (localStorage).
 
 ## Versions
 

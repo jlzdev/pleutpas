@@ -90,7 +90,6 @@ export interface VerdictView {
   state: 'oui' | 'bof' | 'pluie' | 'neige' | 'inconnu'
   big: string
   sub: string
-  span: string
   detail: string
 }
 
@@ -219,7 +218,7 @@ export function sentenceParts(items: InfoText[]): SentencePart[] {
 }
 
 export const headlineParts = (v: VerdictView): SentencePart[] =>
-  sentenceParts([{ text: v.sub, strong: true }, { text: v.span, strong: false }, { text: v.detail, strong: false }])
+  sentenceParts([{ text: v.sub, strong: true }, { text: v.detail, strong: false }])
 
 export function verdictText(v: VerdictView, label: string, whenMs: number, nowMs: number): string {
   const line = headlineParts(v).map((p) => p.text + p.sep).join('').replace(/\u00a0/g, ' ')
@@ -394,17 +393,21 @@ export function relativeWindWord(windFrom: number, headingDeg: number): string {
 }
 
 export function fmtConditions(c: Conditions, headingDeg: number | null = null): ConditionsText {
-  const feels = Math.abs(c.feelsC - c.tempC) >= FEELS_DIFF_C ? ', ressenti ' + fmtTempC(c.feelsC) : ''
-  const temp = fmtTempC(c.tempC) + feels + '.'
+  const feels = Math.abs(c.feelsC - c.tempC) >= FEELS_DIFF_C ? ', ressenti ' + Math.round(c.feelsC) : ''
+  const temp = fmtTempC(c.tempC) + feels
   const wind = round5(c.windKmh)
   const gust = round5(c.gustKmh)
   const strong = c.gustKmh >= STRONG_GUST_KMH
   const gusts = c.gustKmh >= GUST_MIN_KMH && c.gustKmh >= GUST_RATIO * c.windKmh ? ', rafales ' + gust : ''
-  if (wind < CALM_KMH && !gusts) return { temp, wind: 'Vent calme.', strong: false }
-  const head = strong ? 'Vent fort' : 'Vent'
-  const from = c.windFrom === null ? ''
-    : ' ' + (headingDeg === null ? windWord(c.windFrom) : relativeWindWord(c.windFrom, headingDeg))
-  return { temp, wind: head + from + ' ' + Math.max(wind, CALM_KMH) + ' km/h' + gusts + '.', strong }
+  if (wind < CALM_KMH && !gusts) return { temp, wind: 'calme', strong: false }
+  const from = c.windFrom === null || strong ? ''
+    : (headingDeg === null ? windWord(c.windFrom) : relativeWindWord(c.windFrom, headingDeg)) + ' '
+  return { temp, wind: from + Math.max(wind, CALM_KMH) + ' km/h' + gusts, strong }
+}
+
+export function shortNote(text: string): string {
+  const t = text.replace(/\.$/, '').replace(/^Risque de verglas/, 'verglas').replace(/^(Nuit|Jour)( demain| [a-z]+)? à /, '$1$2 ')
+  return t.charAt(0).toLowerCase() + t.slice(1)
 }
 
 export const FREEZING_MIN_PCT = 30
@@ -590,10 +593,6 @@ export interface WindowMax {
   time: number
 }
 
-interface TripWindow extends WindowMax {
-  wetSteps: number
-  steps: number
-}
 
 // le premier pas MF demarre au prochain multiple de 5 min : il compte pour le depart
 function startStepMm(trip: Trip, fromMs: number, endMs: number): number | null {
@@ -601,29 +600,21 @@ function startStepMm(trip: Trip, fromMs: number, endMs: number): number | null {
   return t < endMs ? mmAtTrip(trip, 0, t) : null
 }
 
-function maxMmWindow(trip: Trip, startMs: number, durMin: number): TripWindow | null {
+function maxMmWindow(trip: Trip, startMs: number, durMin: number): WindowMax | null {
   const n = Math.max(1, Math.round(durMin / 5))
   const endMs = startMs + durMin * 60000
   const start = startStepMm(trip, startMs, endMs)
   let best: WindowMax | null = null
-  let wetSteps = 0
   for (let k = 0; k <= n; k++) {
     const t = k < n ? startMs + k * STEP_5MIN_MS : endMs - 1
     const pos = posIndex(trip, k, n)
     const mm = mmAtTrip(trip, pos, t)
     if (mm === null) return null
-    if (Math.max(mm, k === 0 ? start ?? 0 : 0) >= WET_MM) wetSteps++
     if (!best || mm > best.mm) best = { mm, pos, time: k < n ? t : endMs }
   }
   if (!best) return null
   if (start !== null && start > best.mm) best = { mm: start, pos: 0, time: next5min(startMs) }
-  return { ...best, wetSteps, steps: n + 1 }
-}
-
-function wetSpan(w: TripWindow, tripMin: number): string {
-  if (w.wetSteps >= w.steps) return 'sur tout le trajet'
-  const wetMin = Math.min(tripMin - 5, w.wetSteps * 5)
-  return wetMin < 5 ? '' : fmtMinutes(wetMin) + ' sur ' + (tripMin < 60 ? tripMin : fmtMinutes(tripMin))
+  return best
 }
 
 function isDryWindowMs(trip: Trip, startMs: number, durMin: number): boolean {
@@ -725,6 +716,11 @@ export function intensityColor(mm15: number): string | null {
   return name ? 'var(--color-' + name + ')' : null
 }
 
+export function intensityHex(mm15: number): string | null {
+  const name = stepName(mm15)
+  return palette.steps.find((s) => s.name === name)?.hex ?? null
+}
+
 
 const INTENSITY_WORDS: Record<string, string> = {
   traces: 'traces', bruine: 'bruine', legere: 'pluie légère', modere: 'pluie modérée',
@@ -746,6 +742,7 @@ function cellTitle(t: number, mm15: number): string {
 
 export interface TimelineCell {
   start: number
+  mm: number
   wet: boolean
   color: string | null
   title: string
@@ -764,6 +761,7 @@ export function timelineCells(trip: Trip, nowMs: number, tripMin: number): Timel
       if (!w) break
       cells.push({
         start: t,
+        mm: w.mm,
         wet: w.mm >= WET_MM,
         color: intensityColor(w.mm),
         title: 'Départ à ' + fmtHM(t) + ' : ' + intensityWord(w.mm) + (w.mm >= WET_MM ? ', au plus ' + fmtMm(w.mm) + ' par quart d\'heure sur le trajet' : ' sur tout le trajet'),
@@ -777,13 +775,14 @@ export function timelineCells(trip: Trip, nowMs: number, tripMin: number): Timel
     const e = mfEntryAt(mf, t)
     if (e) {
       const mm = mfLevelMm(e.level)
-      cells.push({ start: t, wet: mm >= WET_MM, color: intensityColor(mm), title: fmtHM(t) + ' à ' + fmtHM(t + STEP_5MIN_MS) + ' : ' + e.desc.toLowerCase() + ' (Météo-France pluie dans l\'heure)' })
+      cells.push({ start: t, mm, wet: mm >= WET_MM, color: intensityColor(mm), title: fmtHM(t) + ' à ' + fmtHM(t + STEP_5MIN_MS) + ' : ' + e.desc.toLowerCase() + ' (Météo-France pluie dans l\'heure)' })
       continue
     }
     const s = slotAt(slots, t)
     if (!s) break
     cells.push({
       start: t,
+      mm: s.mm,
       wet: s.mm >= WET_MM,
       color: intensityColor(s.mm),
       title: cellTitle(t, s.mm),
@@ -947,6 +946,13 @@ export function outlookDays(
   return days
 }
 
+function soonWord(wetT: number, nowMs: number, departNow: boolean): string {
+  const delayMin = Math.round((wetT - nowMs) / 60000)
+  return departNow && delayMin >= 1 && delayMin <= TIMELINE_CELLS * 5
+    ? 'Dans ' + fmtMinutes(delayMin) + ', vers ' + fmtDayHM(wetT, nowMs)
+    : 'Prévue vers ' + fmtDayHM(wetT, nowMs)
+}
+
 export function computeVerdict(
   trip: Trip,
   tripMin: number,
@@ -958,13 +964,12 @@ export function computeVerdict(
   const departNow = departMs < nowMs + STEP_5MIN_MS
   if (slotsEndMs(trip.slots[0]) <= departMs || stale) {
     if (!stale && !departNow && slotsEndMs(trip.slots[0]) > nowMs) {
-      return { state: 'inconnu', big: '?', sub: 'Pas de prévision si loin', span: '', detail: 'Choisis un départ plus proche.' }
+      return { state: 'inconnu', big: '?', sub: 'Pas de prévision si loin', detail: 'Choisis un départ plus proche.' }
     }
     return {
       state: 'inconnu',
       big: '?',
       sub: stale ? 'Données trop anciennes' : 'Pas de données',
-      span: '',
       detail: 'Actualise quand tu as du réseau.',
     }
   }
@@ -982,7 +987,6 @@ export function computeVerdict(
       state: 'inconnu',
       big: '?',
       sub: 'Données incomplètes',
-      span: '',
       detail: 'Il manque la prévision sur une partie du trajet, actualise dans un moment.',
     }
   }
@@ -994,7 +998,6 @@ export function computeVerdict(
       state: 'oui',
       big: 'OUI',
       sub: '',
-      span: '',
       detail: firstWet < 0 ? '' : 'Sec jusqu\'à ' + fmtDayHM(firstWet, nowMs) + ' environ.',
     }
   }
@@ -1009,10 +1012,9 @@ export function computeVerdict(
   // PLUIE est reserve a la vraie pluie
   const radarOnly = tripMm < WET_MM
   const unforeseen = 'Averse non prévue, reviens voir quand elle passe.'
-  const span = radarOnly ? '' : wetSpan(tripW, tripMin)
   const sub = rainingNow || wetT < 0
     ? (departNow ? 'En ce moment' : 'Au départ')
-    : 'Prévue vers ' + fmtDayHM(wetT, nowMs) + where
+    : soonWord(wetT, nowMs, departNow) + where
   const snow = rainingNow || wetT < 0 || !wet ? snowAtTrip(trip, 0, departMs) : snowAtTrip(trip, wet.pos, Math.min(wetT, departMs + tripMin * 60000 - 1))
   const asSnow = (v: VerdictView): VerdictView => (snow ? { ...v, state: 'neige', big: 'NEIGE' } : v)
   if (worstMm < LIGHT_MAX_MM) {
@@ -1020,7 +1022,6 @@ export function computeVerdict(
       state: 'bof',
       big: 'BRUINE',
       sub,
-      span,
       detail: radarOnly ? unforeseen
         : depMs < 0 ? noDryWindow : 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
     })
@@ -1030,18 +1031,16 @@ export function computeVerdict(
       state: 'pluie',
       big: 'PLUIE',
       sub: 'En ce moment, vue au radar',
-      span: '',
       detail: unforeseen,
     })
   }
   if (depMs < 0) {
-    return asSnow({ state: 'pluie', big: 'PLUIE', sub, span, detail: noDryWindow })
+    return asSnow({ state: 'pluie', big: 'PLUIE', sub, detail: noDryWindow })
   }
   return asSnow({
     state: 'pluie',
     big: 'PLUIE',
     sub,
-    span,
     detail: 'Prochain départ au sec : ' + fmtDayHM(depMs, nowMs) + '.',
   })
 }

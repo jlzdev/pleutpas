@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   bearingDeg, cleanName, clockParts, computeVerdict, coordsName, dayCells, departureMs, displayZone, distanceKm,
-  estimatedTripMin, fmtConditions, travelModeOf, verdictText, publicPlace, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
+  estimatedTripMin, fmtConditions, shortNote, travelModeOf, verdictText, publicPlace, fmtDay, fmtDayHM, fmtHM, fmtMinutes, fmtMm, fmtWeatherNote, hourlyEndMs,
   inFranceBounds, intensityColor, intensityWord, isMfPointUsable, mfLevelMm, nextWetSlotMs, placeTown, radarNowMm,
   relativeWindWord, routeLabel, routeLabels, spanAt, STEP_5MIN_MS, timelineCells, timelineEndMs, tripPositions, windWord,
   weatherNoteAt, weatherNote, zonedTimeMs, HOUR_MS, outlookDays, outlookMinutesOf, fmtClockMin,
@@ -140,10 +140,16 @@ describe('intensités et conditions', () => {
     expect(relativeWindWord(90, 0)).toBe('de travers')
   })
   it('phrase des conditions', () => {
-    expect(fmtConditions({ tempC: 8.4, feelsC: 7, windKmh: 6, gustKmh: 12, windFrom: 270 })).toEqual({ temp: '8 °C.', wind: 'Vent calme.', strong: false })
-    expect(fmtConditions({ tempC: 8, feelsC: 5, windKmh: 22, gustKmh: 47, windFrom: 270 })).toEqual({ temp: '8 °C, ressenti 5 °C.', wind: "Vent d'ouest 20 km/h, rafales 45.", strong: false })
-    expect(fmtConditions({ tempC: 8, feelsC: 8, windKmh: 40, gustKmh: 62, windFrom: null })).toEqual({ temp: '8 °C.', wind: 'Vent fort 40 km/h, rafales 60.', strong: true })
-    expect(fmtConditions({ tempC: 8, feelsC: 8, windKmh: 20, gustKmh: 20, windFrom: 180 }, 0).wind).toBe('Vent de dos 20 km/h.')
+    expect(fmtConditions({ tempC: 8.4, feelsC: 7, windKmh: 6, gustKmh: 12, windFrom: 270 })).toEqual({ temp: '8 °C', wind: 'calme', strong: false })
+    expect(fmtConditions({ tempC: 8, feelsC: 5, windKmh: 22, gustKmh: 47, windFrom: 270 })).toEqual({ temp: '8 °C, ressenti 5', wind: "d'ouest 20 km/h, rafales 45", strong: false })
+    expect(fmtConditions({ tempC: 8, feelsC: 8, windKmh: 40, gustKmh: 62, windFrom: 270 })).toEqual({ temp: '8 °C', wind: '40 km/h, rafales 60', strong: true })
+    expect(fmtConditions({ tempC: 8, feelsC: 8, windKmh: 20, gustKmh: 20, windFrom: null }).wind).toBe('20 km/h')
+    expect(fmtConditions({ tempC: 8, feelsC: 8, windKmh: 20, gustKmh: 20, windFrom: 180 }, 0).wind).toBe('de dos 20 km/h')
+    expect(shortNote('Risque de verglas 70 %.')).toBe('verglas 70 %')
+    expect(shortNote('Pluie verglaçante en ce moment.')).toBe('pluie verglaçante en ce moment')
+    expect(shortNote('Nuit à 17h04.')).toBe('nuit 17h04')
+    expect(shortNote('Nuit demain à 16h50.')).toBe('nuit demain 16h50')
+    expect(shortNote('Jour à 7h50.')).toBe('jour 7h50')
   })
 })
 
@@ -176,10 +182,10 @@ describe('séries', () => {
 
 describe('partage du verdict', () => {
   it('écrit le verdict en une phrase et ramène le lieu à la commune', () => {
-    const v = { state: 'oui' as const, big: 'OUI', sub: '', span: '', detail: 'Sec jusqu\'à 14h environ.' }
+    const v = { state: 'oui' as const, big: 'OUI', sub: '', detail: 'Sec jusqu\'à 14h environ.' }
     expect(verdictText(v, 'Besançon', NOW, NOW)).toBe('Besançon, 8h03 : OUI, sec jusqu\'à 14h environ.')
-    const p = { state: 'pluie' as const, big: 'PLUIE', sub: 'En ce moment', span: '5 min sur 25', detail: 'Prochain départ au sec : 9h.' }
-    expect(verdictText(p, 'Besançon vers Vesoul', NOW + 24 * HOUR_MS, NOW)).toBe('Besançon vers Vesoul, demain 8h03 : PLUIE, en ce moment, 5 min sur 25, prochain départ au sec : 9h.')
+    const p = { state: 'pluie' as const, big: 'PLUIE', sub: 'En ce moment', detail: 'Prochain départ au sec : 9h.' }
+    expect(verdictText(p, 'Besançon vers Vesoul', NOW + 24 * HOUR_MS, NOW)).toBe('Besançon vers Vesoul, demain 8h03 : PLUIE, en ce moment, prochain départ au sec : 9h.')
     expect(verdictText({ ...v, detail: '' }, 'Brest', NOW, NOW)).toBe('Brest, 8h03 : OUI.')
     expect(publicPlace({ name: '7 rue champrond, Besançon', lat: 47.2412, lon: 6.0189 })).toEqual({ name: 'Besançon', lat: 47.24, lon: 6.02 })
   })
@@ -198,18 +204,23 @@ describe('verdict', () => {
     expect(computeVerdict(tripOf({ mf: [mfWith(3), null], hours: [snowHours('Pluie'), null] }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', big: 'PLUIE' })
     expect(computeVerdict(tripOf({ mf: [mfWith(), null], hours: [snowHours('Neige'), null] }), 15, NOW, NOW)).toMatchObject({ state: 'oui', big: 'OUI' })
     const later = tripOf({ slots: [slotsWith([[15, 1]]), slotsWith()], hours: [snowHours('Neige', 0, 60), null] })
-    expect(computeVerdict(later, 15, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Prévue vers 8h15' })
+    expect(computeVerdict(later, 15, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Dans 12 min, vers 8h15' })
     expect(computeVerdict(tripOf({ slots: [slotsWith([[15, 1]]), slotsWith()], hours: [snowHours('Neige', -60, 0), null] }), 15, NOW, NOW).state).toBe('pluie')
   })
   it('en trajet, la neige se lit à l\'extrémité où il pleut', () => {
     const t = tripOf({ dest: true, mf: [null, mfWith(3)], hours: [snowHours('Couvert'), snowHours('Neige')] })
-    expect(computeVerdict(t, 60, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Prévue vers 9h03 à l\'arrivée' })
+    expect(computeVerdict(t, 60, NOW, NOW)).toMatchObject({ state: 'neige', sub: 'Dans 1 h, vers 9h03 à l\'arrivée' })
     expect(computeVerdict(tripOf({ dest: true, mf: [null, mfWith(3)], hours: [snowHours('Neige'), snowHours('Couvert')] }), 60, NOW, NOW).state).toBe('pluie')
     const edge = tripOf({ dest: true, mf: [null, mfWith(3)], hours: [null, [...snowHours('Neige', 0, 60), ...snowHours('Pluie', 60, 120)]] })
-    expect(computeVerdict(edge, 60, NOW, NOW, T8)).toMatchObject({ state: 'neige', sub: 'Prévue vers 9h à l\'arrivée' })
+    expect(computeVerdict(edge, 60, NOW, NOW, T8)).toMatchObject({ state: 'neige', sub: 'Dans 57 min, vers 9h à l\'arrivée' })
   })
   it('sec partout : OUI sans détail quand rien n\'est prévu sur 48 h', () => {
-    expect(computeVerdict(tripOf({ mf: [mfWith(), null] }), 15, NOW, NOW)).toEqual({ state: 'oui', big: 'OUI', sub: '', span: '', detail: '' })
+    expect(computeVerdict(tripOf({ mf: [mfWith(), null] }), 15, NOW, NOW)).toEqual({ state: 'oui', big: 'OUI', sub: '', detail: '' })
+  })
+  it('pluie à venir : délai en minutes, heure seule pour un départ choisi', () => {
+    const t = tripOf({ mf: [mfWith(), null], slots: [slotsWith([[105, 2]]), slotsWith()] })
+    expect(computeVerdict(t, 120, NOW, NOW).sub).toBe('Dans 1 h 42, vers 9h45')
+    expect(computeVerdict(t, 120, NOW, NOW, NOW + 20 * MIN).sub).toBe('Prévue vers 9h45')
   })
   it('sec puis pluie dans l\'après-midi : OUI, sec jusqu\'à', () => {
     const t = tripOf({ mf: [mfWith(), null], slots: [slotsWith([[360, 1]]), slotsWith()] })
@@ -217,16 +228,16 @@ describe('verdict', () => {
   })
   it('pluie au deuxième pas MF seulement : prévue, pas en ce moment, comme la frise', () => {
     const t = tripOf({ mf: [mfWith(1, { 10: 3, 15: 3 }), null] })
-    expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h10', span: '10 min sur 15' })
+    expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Dans 7 min, vers 8h10' })
     expect(timelineCells(t, NOW, 15).findIndex((c) => c.wet)).toBe(2)
   })
   it('pluie faible MF maintenant : BRUINE orange avec prochain départ au sec', () => {
     const v = computeVerdict(tripOf({ mf: [mfWith(2), null] }), 15, NOW, NOW)
-    expect(v).toMatchObject({ state: 'bof', big: 'BRUINE', sub: 'En ce moment', span: 'sur tout le trajet', detail: 'Prochain départ au sec : 9h05.' })
+    expect(v).toMatchObject({ state: 'bof', big: 'BRUINE', sub: 'En ce moment', detail: 'Prochain départ au sec : 9h05.' })
   })
   it('bruine prévue : BRUINE orange avec son heure', () => {
     const v = computeVerdict(tripOf({ mf: [mfWith(1, { 30: 2, 35: 2 }), null] }), 60, NOW, NOW)
-    expect(v.sub).toBe('Prévue vers 8h30')
+    expect(v.sub).toBe('Dans 27 min, vers 8h30')
     expect(v.state).toBe('bof')
   })
   it('pluie modérée MF maintenant : PLUIE', () => {
@@ -236,11 +247,11 @@ describe('verdict', () => {
   it('pluie prévue au-delà de l\'heure MF : dépend de la durée du trajet', () => {
     const t = tripOf({ mf: [mfWith(), null], slots: [slotsWith([[90, 2]]), slotsWith()] })
     expect(computeVerdict(t, 15, NOW, NOW)).toMatchObject({ state: 'oui', detail: 'Sec jusqu\'à 9h30 environ.' })
-    expect(computeVerdict(t, 120, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Prévue vers 9h30', span: '15 min sur 2 h', detail: 'Prochain départ au sec : 9h45.' })
+    expect(computeVerdict(t, 120, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'Dans 1 h 27, vers 9h30', detail: 'Prochain départ au sec : 9h45.' })
   })
   it('MF muet : la lame d\'eau radar confirmée fait foi, un parasite isolé non', () => {
     const wet: FrameSample[] = [{ time: NOW - 10 * MIN, past: true, mm: [2] }, { time: NOW - 5 * MIN, past: true, mm: [2] }]
-    expect(computeVerdict(tripOf({ samples: wet }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'En ce moment, vue au radar', span: '', detail: 'Averse non prévue, reviens voir quand elle passe.' })
+    expect(computeVerdict(tripOf({ samples: wet }), 15, NOW, NOW)).toMatchObject({ state: 'pluie', sub: 'En ce moment, vue au radar', detail: 'Averse non prévue, reviens voir quand elle passe.' })
     const glitch: FrameSample[] = [{ time: NOW - 10 * MIN, past: true, mm: [0] }, { time: NOW - 5 * MIN, past: true, mm: [2] }]
     expect(computeVerdict(tripOf({ samples: glitch }), 15, NOW, NOW).state).toBe('oui')
     expect(radarNowMm(wet)).toBe(2)
@@ -265,17 +276,10 @@ describe('verdict', () => {
   it('trajet : pluie à l\'arrivée lue dans MF de l\'arrivée, départ au sec cohérent', () => {
     const t = tripOf({ dest: true, mf: [mfWith(1), mfWith(3)] })
     const v = computeVerdict(t, 20, NOW, NOW)
-    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h23 à l\'arrivée', span: '5 min sur 20', detail: 'Prochain départ au sec : 8h50.' })
+    expect(v).toMatchObject({ state: 'pluie', sub: 'Dans 20 min, vers 8h23 à l\'arrivée', detail: 'Prochain départ au sec : 8h50.' })
     const cells = timelineCells(t, NOW, 20)
     expect(cells[0].wet).toBe(true)
     expect(cells.find((c) => !c.wet)?.start).toBe(T8 + 50 * MIN)
-  })
-  it('trajet court : la durée sous la pluie ne dit pas tout le trajet quand un bout est sec', () => {
-    const t = tripOf({ dest: true, mf: [mfWith(1), mfWith(3)] })
-    expect(computeVerdict(t, 5, NOW, NOW)).toMatchObject({ state: 'pluie', span: '' })
-    expect(computeVerdict(t, 10, NOW, NOW)).toMatchObject({ state: 'pluie', span: '5 min sur 10' })
-    const both = tripOf({ dest: true, mf: [mfWith(3), mfWith(3)], slots: [slotsWith([[0, 2], [15, 2]]), slotsWith([[0, 2], [15, 2]])] })
-    expect(computeVerdict(both, 10, NOW, NOW).span).toBe('sur tout le trajet')
   })
   it('trajet : pluie au premier pas MF du départ, verdict et frise d\'accord', () => {
     const t = tripOf({ dest: true, mf: [mfWith(3), mfWith(1)] })
@@ -290,7 +294,7 @@ describe('verdict', () => {
       samples.push({ time: T8 + m * MIN, past: m <= 0, mm })
     }
     const v = computeVerdict(tripOf({ dest: true, mf: [mfWith(1), mfWith(1)], samples }), 20, NOW, NOW)
-    expect(v).toMatchObject({ state: 'pluie', sub: 'Prévue vers 8h15 en route', span: '5 min sur 20' })
+    expect(v).toMatchObject({ state: 'pluie', sub: 'Dans 12 min, vers 8h15 en route' })
   })
   it('série vide à une extrémité du trajet : données incomplètes plutôt qu\'un faux verdict', () => {
     const v = computeVerdict(tripOf({ dest: true, slots: [slotsWith(), []] }), 20, NOW, NOW)

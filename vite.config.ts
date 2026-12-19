@@ -30,6 +30,17 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
+      workbox: {
+        runtimeCaching: [{
+          urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'osm-tiles',
+            expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 },
+            cacheableResponse: { statuses: [0, 200] },
+          },
+        }],
+      },
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png'],
       manifest: {
         name: 'Pleut pas ?',

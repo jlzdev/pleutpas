@@ -6,6 +6,32 @@ Les changements notables du site sont consignés ici. Les versions suivent le pr
 
 ## [Non publié]
 
+## [1.23.0] - 2026-12-19
+
+### Améliorations
+
+- Verdict allégé : le cartouche coloré porte la décision (gros mot, moment de la pluie, prochain départ au sec) et les réglages de départ et de durée. Température, vent, nuit ou lever du jour, et les mentions orage / verglas / neige / brouillard passent dans une bande plus sombre au pied du cartouche, en libellés courts à pictos ("8 °C, ressenti 5 · d'ouest 20 km/h · nuit 17h04 · verglas 70 %"). Les mentions fortes (vent fort, pluie verglaçante, orage) restent en gras ; "vent fort" remplace la direction du vent.
+- Pluie à venir : le verdict dit d'abord le délai, puis l'heure ("Dans 25 min, vers 8h05 en route"), comme la frise. Pour une heure de départ choisie, "Prévue vers 8h05" reste.
+- Partager le verdict en image : l'icône de partage du verdict envoie maintenant une image carrée (lieu, heure, gros mot sur sa couleur, phrase du verdict, frise des 2 prochaines heures, pleutpas.fr) avec le texte et le lien, par la feuille de partage du téléphone. Sur un appareil qui ne sait pas partager un fichier, l'image est téléchargée (nom avec le lieu et l'heure, par exemple pleutpas-besancon-8h05.png) et le texte copié.
+- Accueil plus direct : les trois blocs de présentation disparaissent, le bouton "Utiliser ma position" et la recherche arrivent juste sous la phrase d'accroche. La présentation reste dans "Comment ça marche".
+- Une page laissée ouverte au premier plan relit la pluie dans l'heure toutes les 5 minutes, le verdict et sa couleur suivent sans rien toucher.
+
+### Retraits
+
+- La durée sous la pluie ("25 min sur 1 h") quitte le verdict : la frise colorée montre déjà l'étendue de la pluie.
+- L'aide "Touche une case pour partir à cette heure." quitte la frise, elle reste en infobulle et pour les lecteurs d'écran.
+
+### Corrections
+
+- Le rafraîchissement automatique attend 5 minutes après la dernière tentative, même si l'appel Météo-France a échoué (plus de relance à chaque minute).
+- L'image choisie au curseur de la carte est conservée quand les données se rafraîchissent en arrière-plan ; le bouton Actualiser ramène à maintenant.
+- Partage : si l'envoi de l'image est refusé par l'appareil, le partage en texte est tenté, puis le téléchargement de l'image ; le message "Image téléchargée" ne dépend plus du presse-papier.
+
+### Technique
+
+- Statistiques GoatCounter : six actions comptées de façon anonyme (arrivée posée, favori enregistré, heure de départ choisie, carte en grand, partage du verdict en texte ou en image), sans lieu ni donnée personnelle, en plus des pages vues.
+- Connexion au serveur de tuiles OpenStreetMap ouverte dès le chargement du HTML (preconnect), tuiles chargées en CORS et gardées 7 jours par le service worker (300 au plus), conformément à la politique d'usage des tuiles OSM.
+
 ## [1.22.1] - 2026-12-18
 
 ### Corrections

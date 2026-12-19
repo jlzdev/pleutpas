@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as L from 'leaflet'
+import { track } from '../lib/stats'
 import 'leaflet/dist/leaflet.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dest, futureRain, recenterTick, setDest } from '../store'
@@ -190,6 +191,8 @@ function togglePlay(): void {
   raf = requestAnimationFrame(tick)
 }
 
+let pickedTime: number | null = null
+
 function rebuild(): void {
   const fs = frames.value
   const keep = new Set(fs.map(f => f.url))
@@ -209,6 +212,12 @@ function rebuild(): void {
     preloadAll()
     return
   }
+  const kept = pickedTime === null ? -1 : fs.findIndex(f => f.time === pickedTime)
+  if (kept >= 0) {
+    show(kept)
+    return
+  }
+  pickedTime = null
   const nowSec = Date.now() / 1000
   const nearestNow = fs.reduce(
     (best, f, i) => (Math.abs(f.time - nowSec) < Math.abs(fs[best].time - nowSec) ? i : best),
@@ -220,6 +229,7 @@ function rebuild(): void {
 function onSlide(e: Event): void {
   stopPlay()
   show(parseInt((e.target as HTMLInputElement).value, 10) || 0)
+  pickedTime = current.value?.time ?? null
 }
 
 function onResize(): void {
@@ -309,7 +319,10 @@ async function setBig(on: boolean, reframe = false): Promise<void> {
   if (on) holdHeight.value = sectionEl.value?.offsetHeight ?? 0
   big.value = on
   document.documentElement.style.overflow = on ? 'hidden' : ''
-  if (on) history.pushState({ ppMap: true }, '')
+  if (on) {
+    history.pushState({ ppMap: true }, '')
+    track('carte-grand')
+  }
   else if (inBigState()) history.back()
   await nextTick()
   map?.invalidateSize({ animate: false })
@@ -374,7 +387,7 @@ onMounted(() => {
   }).setView(here, POINT_ZOOM)
   L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map)
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: MAX_ZOOM, attribution: '© OpenStreetMap | Météo-France',
+    maxZoom: MAX_ZOOM, attribution: '© OpenStreetMap | Météo-France', crossOrigin: 'anonymous',
   }).addTo(map)
   mapControls().addTo(map)
   meMarker = L.circleMarker([0, 0], {
@@ -397,7 +410,7 @@ onMounted(() => {
 })
 
 watch(futureRain, rebuild)
-watch(recenterTick, recenter)
+watch(recenterTick, () => { pickedTime = null; recenter() })
 watch(locating, (busy) => locateBtn?.setAttribute('aria-busy', String(busy)))
 watch(big, (on) => {
   if (!sizeBtn) return

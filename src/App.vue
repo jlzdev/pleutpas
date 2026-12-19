@@ -97,15 +97,15 @@ const updatedText = computed(() => fetchedAt.value === null
       <p class="mt-2.5">Pleut pas ? répond à une question simple : partir maintenant, ou plutôt à quelle heure ? Le verdict, OUI, BRUINE, PLUIE ou NEIGE, dépend de la pluie ou de la neige attendue sur la durée de ton trajet.</p>
       <ul class="mt-2 list-disc pl-5">
         <li>La pluie de la dernière heure au radar, puis la prévision minute par minute (Météo-France pluie dans l'heure, PIAF et AROME), puis la prévision Météo-France heure par heure (Open-Meteo hors de France).</li>
-        <li>À titre d'information sous le verdict : orage, risque de verglas ou brouillard annoncés par Météo-France pour les deux prochaines heures, et heure du lever du jour ou de la tombée de la nuit.</li>
+        <li>Au pied du verdict, en une ligne : température et ressenti, vent, orage, risque de verglas ou brouillard annoncés par Météo-France pour les deux prochaines heures, et heure du lever du jour ou de la tombée de la nuit.</li>
         <li>Les deux prochaines heures en cases de cinq minutes, puis la suite de la journée heure par heure, à partir de maintenant ou de l'heure de départ choisie en touchant une case des deux prochaines heures, ou "Départ maintenant" au bas du verdict. En bas de page, la tendance des quatre jours suivants pour un départ le matin et le soir, aux heures de ton choix (France seulement).</li>
         <li>Avec une arrivée, ajoutée en touchant le nom du lieu en haut de l'écran, la pluie est lue tout le long du trajet, en ligne droite, à l'heure où tu passes à chaque endroit (précision d'environ 2 km). La durée proposée dépend de ton mode de déplacement, à pied, à vélo, en vélo électrique ou à moto, à régler dans les préférences.</li>
-        <li>L'icône de partage en haut du verdict envoie le verdict du moment en une phrase, avec le lien vers la commune.</li>
+        <li>L'icône de partage en haut du verdict envoie le verdict du moment en image et en une phrase, avec le lien vers la commune.</li>
         <li>France métropolitaine et pays voisins, choix de la ville, géolocalisation ou épingle posée sur la carte, lieux et trajets favoris rappelés d'un appui, installable comme une application sur le téléphone.</li>
       </ul>
     </details>
   </main>
-  <div class="pointer-events-none fixed inset-x-0 bottom-0 z-[1100] mx-auto flex max-w-[640px] flex-col gap-2 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] desk:max-w-[860px] [&>*]:pointer-events-auto">
+  <div role="region" aria-label="Messages" class="pointer-events-none fixed inset-x-0 bottom-0 z-[1100] mx-auto flex max-w-[640px] flex-col gap-2 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] desk:max-w-[860px] [&>*]:pointer-events-auto">
     <ToastBar />
     <UpdateBanner />
     <InstallBanner />

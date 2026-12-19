@@ -5,6 +5,7 @@ import {
   coordsName,
   displayZone,
   estimatedTripMin,
+  fmtDayHM,
   hourlyEndMs,
   inFranceBounds,
   isMfPointUsable,
@@ -12,6 +13,7 @@ import {
   MAX_TRIP_MIN,
   MIN_TRIP_MIN,
   STEP_5MIN_MS,
+  timelineCells,
   timelineEndMs,
   travelModeOf,
   outlookMinutesOf,
@@ -26,6 +28,8 @@ import {
   type Trip,
   type VerdictView,
 } from './lib/meteo'
+import { track } from './lib/stats'
+import { verdictImageDataUrl, type VerdictImageInput } from './lib/shareImage'
 import {
   fetchForecastMF,
   fetchFutureRain,
@@ -181,7 +185,9 @@ export const frameMs = computed(() => (departAt.value !== null && departAt.value
 watch(nowTick, (t) => { if (departAt.value !== null && departAt.value < t + STEP_5MIN_MS) departAt.value = null })
 
 export function setDepartAt(ms: number | null): void {
+  const was = departAt.value
   departAt.value = ms !== null && ms >= Date.now() + STEP_5MIN_MS ? ms : null
+  if (was === null && departAt.value !== null) track('depart-choisi')
 }
 
 export const slots = computed<Slot[]>(() => forecast.value?.rain ?? [])
@@ -259,11 +265,13 @@ async function sampleFrames(
 }
 
 let refreshSeq = 0
+let lastRefreshAt = 0
 
 export async function refresh(fromButton = false): Promise<void> {
   const seq = ++refreshSeq
   const p = place.value
   if (!p) return
+  lastRefreshAt = Date.now()
   const d = dest.value
   const places = d ? [p, d] : [p]
   refreshing.value = true
@@ -388,6 +396,7 @@ export function setDest(d: Place | null): void {
     lsSet(KEY_DEST, JSON.stringify(d))
     addRecent(d)
     setTripMin(estimateTrip(p, d))
+    track('trajet')
   } else {
     lsRemove(KEY_DEST)
   }
@@ -428,6 +437,7 @@ export function saveCurrent(name: string): boolean {
   if (!p || !canSave.value) return false
   const entry: SavedTrip = { name: cleanName(name) || routeLabel(p, dest.value), place: p, dest: dest.value, tripMin: tripMin.value }
   writeSaved([...saved.value, entry])
+  track('favori')
   return true
 }
 
@@ -468,6 +478,7 @@ export function replaceSavedWithCurrent(i: number): void {
   if (!p || !s || savedIndex.value >= 0) return
   const autoNamed = s.name === routeLabel(s.place, s.dest)
   patchSaved(i, { place: p, dest: dest.value, tripMin: tripMin.value, ...(autoNamed ? { name: routeLabel(p, dest.value) } : {}) })
+  track('favori')
 }
 
 export function setTripMinByUser(n: number): void {
@@ -516,17 +527,38 @@ export function setTripMin(n: number): void {
   lsSet(KEY_TRIP, String(n))
 }
 
+const STALE_MS = 5 * 60 * 1000
+
+function maybeRefresh(): boolean {
+  if (!place.value || refreshing.value) return false
+  const now = Date.now()
+  if (now - lastRefreshAt <= STALE_MS) return false
+  if (fetchedAt.value !== null && now - fetchedAt.value <= STALE_MS) return false
+  void refresh(false)
+  return true
+}
+
+export function verdictImageInput(): VerdictImageInput | null {
+  const p = place.value
+  if (!p || verdict.value.state === 'inconnu') return null
+  return {
+    verdict: verdict.value,
+    label: routeLabel(p, dest.value),
+    when: fmtDayHM(refMs.value, nowTick.value),
+    cells: timelineCells(trip.value, frameMs.value, tripMin.value),
+    snowy: verdict.value.state === 'neige',
+  }
+}
+
 export function initStore(): void {
   lsRemove('pleutpas.basemap')
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !place.value) return
-    if (fetchedAt.value === null || Date.now() - fetchedAt.value > 5 * 60 * 1000) {
-      void refresh(false)
-    } else {
-      nowTick.value = Date.now()
-    }
+    if (document.visibilityState === 'visible' && !maybeRefresh()) nowTick.value = Date.now()
   })
-  setInterval(() => { nowTick.value = Date.now() }, 60 * 1000)
+  setInterval(() => {
+    nowTick.value = Date.now()
+    if (document.visibilityState === 'visible') maybeRefresh()
+  }, 60 * 1000)
   if (place.value) void refresh(false)
 }
 
@@ -537,4 +569,5 @@ window.__pp = {
   place, dest, tripMin, forecast, forecastDest, fetchedAt, rainMF, rainMFDest, forecastMF, forecastMFDest,
   frameSamples, radarPending, refreshing, futureRain, slots, slotsDest, trip, nowTick, displayZone, departAt, refMs, forecastAt, saved, savedIndex, canSave, recents,
   refresh, setPlace, setDest, swapPlaces, setDepartAt, saveCurrent, applySaved, removeSaved, isMfPointUsable, hourlyEndMs,
+  verdictImage: async () => { const i = verdictImageInput(); return i ? verdictImageDataUrl(i) : null },
 }

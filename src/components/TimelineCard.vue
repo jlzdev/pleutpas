@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { departAt, dest, frameMs, nowTick, setDepartAt, trip, tripMin } from '../store'
-import { clockParts, fmtDayHM, fmtHM, fmtMinutes, STEP_5MIN_MS, timelineCells, type TimelineCell } from '../lib/meteo'
+import { fmtDayHM, fmtHM, fmtMinutes, STEP_5MIN_MS, timelineCells, type TimelineCell } from '../lib/meteo'
+import { halfHourTicks, rainMarks as marksOf } from '../lib/shareImage'
 
 const cells = computed<TimelineCell[]>(() => timelineCells(trip.value, frameMs.value, tripMin.value))
-const SKELETON: TimelineCell[] = Array.from({ length: 24 }, (_, i) => ({ start: i, wet: false, color: null, title: '' }))
+const SKELETON: TimelineCell[] = Array.from({ length: 24 }, (_, i) => ({ start: i, mm: 0, wet: false, color: null, title: '' }))
 const shown = computed(() => (cells.value.length ? cells.value : SKELETON))
 const tripMode = computed(() => dest.value !== null)
 const departNow = computed(() => frameMs.value === nowTick.value)
@@ -24,6 +25,7 @@ const picked = computed(() => {
 })
 
 const canPick = computed(() => departNow.value && cells.value.length > 0)
+const PICK_HINT = 'Touche une case pour partir à cette heure.'
 
 function onPick(e: MouseEvent): void {
   if (!canPick.value) return
@@ -34,33 +36,9 @@ function onPick(e: MouseEvent): void {
   setDepartAt(i === picked.value || tooSoon ? null : c[i].start)
 }
 
-const rainMarks = computed(() => {
-  const c = cells.value
-  const marks: { i: number; label: string; left: string }[] = []
-  const firstWet = c.findIndex(x => x.wet)
-  if (firstWet < 0) return marks
-  const push = (i: number) => {
-    if (i >= 1 && i <= c.length - 2 && !marks.some(m => Math.abs(m.i - i) < 3)) {
-      marks.push({ i, label: fmtHM(c[i].start), left: (i / c.length) * 100 + '%' })
-    }
-  }
-  if (firstWet > 0) {
-    push(firstWet)
-    let lastWet = c.length - 1
-    while (!c[lastWet].wet) lastWet--
-    if (lastWet < c.length - 1) push(lastWet + 1)
-  } else {
-    const calm = c.findIndex(x => !x.wet)
-    if (calm > 0) push(calm)
-  }
-  return marks
-})
+const rainMarks = computed(() => marksOf(cells.value).map((m) => ({ ...m, left: (m.i / cells.value.length) * 100 + '%' })))
 
-const ticks = computed(() => cells.value
-  .map((c, i) => ({ start: c.start, i }))
-  .filter(({ start, i }) => i >= 2 && i <= 21 && clockParts(start).m % 30 === 0
-    && !rainMarks.value.some(m => Math.abs(m.i - i) < 3))
-  .map(({ start, i }) => ({ label: fmtHM(start), left: (i / cells.value.length) * 100 + '%' })))
+const ticks = computed(() => halfHourTicks(cells.value, rainMarks.value).map((t) => ({ label: t.label, left: (t.i / cells.value.length) * 100 + '%' })))
 
 function tripNote(c: TimelineCell[], horizon: string): string {
   const firstWet = c.findIndex(x => x.wet)
@@ -104,19 +82,19 @@ const note = computed(() => {
     ? head + ' à partir de ' + fmtHM(startMs) + '.'
     : head + ' de ' + fmtHM(startMs) + ' à ' + fmtHM(c[lastWet].start + STEP_5MIN_MS) + '.'
 })
+const bandLabel = computed(() => note.value + (canPick.value ? ' ' + PICK_HINT : ''))
 </script>
 
 <template>
   <section class="card">
     <h2 class="hdr">{{ title }}</h2>
     <template v-if="shown.length">
-      <div v-if="departNow" class="mb-1.5 text-[11px] text-dim">Touche une case pour partir à cette heure.</div>
       <div class="relative">
         <span
           v-if="picked >= 0" class="pointer-events-none absolute -top-[5px] h-0 w-0 -translate-x-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-ink"
           :style="{ left: ((picked + 0.5) / shown.length) * 100 + '%' }" aria-hidden="true"
         ></span>
-        <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" :class="{ 'cursor-pointer': canPick }" role="img" :aria-label="note" @click="onPick">
+        <div class="flex h-7 gap-px overflow-hidden rounded-ctl desk:h-9" :class="{ 'cursor-pointer': canPick }" role="img" :aria-label="bandLabel" :title="canPick ? PICK_HINT : undefined" @click="onPick">
           <span
             v-for="(c, i) in shown" :key="i" :title="c.title"
             class="flex-1" :class="{ 'shadow-[inset_0_0_0_2px_var(--color-ink)]': i === picked }" :style="{ background: c.color ?? 'var(--color-line)' }"
